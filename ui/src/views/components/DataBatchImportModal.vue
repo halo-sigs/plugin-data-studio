@@ -108,10 +108,10 @@ const resetForm = () => {
           type="file"
           multiple
           accept=".json"
-          class=":uno: file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100 block w-full text-sm text-gray-500 file:mr-4 file:border-0 file:rounded-full file:px-4 file:py-2 file:text-sm file:font-semibold"
+          class=":uno: file:bg-primary-soft file:text-primary-strong hover:file:bg-primary/20 block w-full text-sm text-foreground-muted file:mr-4 file:border-0 file:rounded-full file:px-4 file:py-2 file:text-sm file:font-semibold"
           @change="handleFileSelect"
         />
-        <p class=":uno: mt-2 text-sm text-gray-500">
+        <p class=":uno: mt-2 text-sm text-foreground-muted">
           支持选择多个 JSON 文件，或包含多条数据的单个 JSON 文件
         </p>
       </div>
@@ -122,10 +122,10 @@ const resetForm = () => {
           <div
             v-for="(result, index) in importResults"
             :key="index"
-            class=":uno: mb-1 rounded p-2 text-sm"
+            class=":uno: mb-1 rounded-base p-2 text-sm"
             :class="{
-              ':uno: bg-gray-50 text-gray-700': result.status === 'success',
-              ':uno: bg-red-50 text-red-700': result.status === 'error',
+              ':uno: bg-surface-subtle text-foreground-secondary': result.status === 'success',
+              ':uno: bg-danger-soft text-danger-strong': result.status === 'error',
             }"
           >
             <div class=":uno: flex items-center justify-between">

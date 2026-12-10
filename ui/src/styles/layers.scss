@@ -1,5 +1,21 @@
 @use 'sass:meta';
 
+@layer halo-plugins.data-studio.theme {
+  :root,
+  :host {
+    --fontWeight-normal: var(--font-weight-normal, 400);
+    --fontWeight-medium: var(--font-weight-medium, 500);
+    --fontWeight-semibold: var(--font-weight-semibold, 600);
+    --text-xs-fontSize: var(--text-xs, 0.75rem);
+    --text-xs-lineHeight: var(--text-xs--line-height, 1rem);
+    --text-sm-fontSize: var(--text-sm, 0.875rem);
+    --text-sm-lineHeight: var(--text-sm--line-height, 1.25rem);
+    --text-base-fontSize: var(--text-base, 1rem);
+    --text-base-lineHeight: var(--text-base--line-height, 1.5rem);
+    --radius-base: var(--ui-radius);
+  }
+}
+
 @layer halo-plugins.data-studio.components {
   @include meta.load-css('main');
 }

@@ -172,7 +172,7 @@ defineExpose({ getData, dirty, flush });
     </div>
     <div class="studio-editor-status" :class="{ invalid: !!parsed.error }" role="status">
       <span class=":uno: min-w-0 flex items-center gap-2">
-        <TablerCheck v-if="!parsed.error" class=":uno: shrink-0 text-green-600" />
+        <TablerCheck v-if="!parsed.error" class=":uno: shrink-0 text-success-strong" />
         {{ parsed.error || (mode === 'json' ? 'JSON 语法有效' : '可视化编辑') }}
       </span>
       <span class=":uno: shrink-0">{{ statusLabel }}</span>

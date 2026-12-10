@@ -111,12 +111,12 @@ defineExpose({ confirmLeave });
   >
     <div class="studio-detail-header">
       <div class=":uno: min-w-0 flex items-center gap-3">
-        <h2 class=":uno: min-w-0 break-words text-base text-gray-900 font-semibold">
+        <h2 class=":uno: min-w-0 break-words text-base text-foreground font-semibold">
           {{ source?.metadata.name || '新增数据' }}
         </h2>
         <span
           v-if="dirty"
-          class=":uno: shrink-0 rounded bg-gray-100 px-2 py-1 text-xs text-gray-500"
+          class=":uno: shrink-0 rounded-base bg-surface-muted px-2 py-1 text-xs text-foreground-muted"
           >未保存</span
         >
       </div>
@@ -142,7 +142,7 @@ defineExpose({ confirmLeave });
     :layer-closable="false"
     @close="resolveNavigation(false)"
   >
-    <p class=":uno: text-sm text-gray-600">离开当前记录前，是否保存更改？</p>
+    <p class=":uno: text-sm text-foreground-muted">离开当前记录前，是否保存更改？</p>
     <template #footer>
       <div class=":uno: flex flex-wrap justify-end gap-2">
         <VButton :disabled="isSubmitting" @click="resolveNavigation(false)">继续编辑</VButton>

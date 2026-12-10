@@ -84,10 +84,10 @@ async function focusSearch() {
       @keydown.esc.stop.prevent="close"
     >
       <span class=":uno: min-w-0 text-left">
-        <span class=":uno: block truncate text-sm text-gray-900 font-medium">{{
+        <span class=":uno: block truncate text-sm text-foreground font-medium">{{
           selected?.groupVersionKind.kind || '选择模型'
         }}</span>
-        <span class=":uno: block truncate text-xs text-gray-500">{{
+        <span class=":uno: block truncate text-xs text-foreground-muted">{{
           selected
             ? [
                 selected.groupVersionKind.group || '核心模型',
@@ -96,7 +96,7 @@ async function focusSearch() {
             : '按 group 分组查找'
         }}</span>
       </span>
-      <TablerChevronDown class=":uno: shrink-0 text-gray-500" />
+      <TablerChevronDown class=":uno: shrink-0 text-foreground-muted" />
     </button>
     <template #popper>
       <div
@@ -116,7 +116,7 @@ async function focusSearch() {
               placeholder="搜索模型、group 或 version"
             />
           </div>
-          <p class=":uno: mt-3 text-xs text-gray-500" role="status">
+          <p class=":uno: mt-3 text-xs text-foreground-muted" role="status">
             {{
               keyword ? `找到 ${count} / ${schemes.length} 个模型` : `共 ${schemes.length} 个模型`
             }}
@@ -138,7 +138,9 @@ async function focusSearch() {
               <span class=":uno: min-w-0 flex-1 break-words text-left">{{
                 group.group || '核心模型'
               }}</span>
-              <span class=":uno: text-xs text-gray-500 font-normal">{{ group.items.length }}</span>
+              <span class=":uno: text-xs text-foreground-muted font-normal">{{
+                group.items.length
+              }}</span>
             </button>
             <ul v-if="keyword || expanded.has(group.group)">
               <li v-for="scheme in group.items" :key="scheme.type">
@@ -150,14 +152,14 @@ async function focusSearch() {
                   @click="select(scheme)"
                 >
                   <span class=":uno: min-w-0 break-words">{{ scheme.groupVersionKind.kind }}</span>
-                  <span class=":uno: shrink-0 text-xs text-gray-500">{{
+                  <span class=":uno: shrink-0 text-xs text-foreground-muted">{{
                     scheme.groupVersionKind.version
                   }}</span>
                 </button>
               </li>
             </ul>
           </div>
-          <p v-if="!groups.length" class=":uno: py-10 text-center text-sm text-gray-500">
+          <p v-if="!groups.length" class=":uno: py-10 text-center text-sm text-foreground-muted">
             {{ keyword ? '没有匹配的模型，请尝试其他关键词。' : '当前没有可用模型。' }}
           </p>
         </div>

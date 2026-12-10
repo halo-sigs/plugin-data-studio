@@ -28,16 +28,16 @@ const handleSkip = () => {
 
 <template>
   <VModal v-if="warningModalVisible" ref="modal" title="警告" :width="520" @close="emit('close')">
-    <p class=":uno: text-sm text-gray-600 leading-6">
+    <p class=":uno: text-sm text-foreground-muted leading-6">
       此功能拥有极高的数据操作灵活度，在进行操作之前请务必熟悉 Halo
       的运行机制，避免造成数据异常或者不完整。在进行某些数据修改前也请尽可能提前备份数据。
     </p>
 
-    <h3 class=":uno: mt-5 text-sm text-gray-900 font-medium">相关资料：</h3>
+    <h3 class=":uno: mt-5 text-sm text-foreground font-medium">相关资料：</h3>
     <ol class=":uno: mt-2 list-decimal list-inside text-sm space-y-1">
       <li>
         <a
-          class=":uno: text-indigo-600"
+          class=":uno: text-link"
           href="https://github.com/halo-dev/rfcs/tree/main/extension"
           target="_blank"
           >自定义模型设计</a
@@ -45,7 +45,7 @@ const handleSkip = () => {
       </li>
       <li>
         <a
-          class=":uno: text-indigo-600"
+          class=":uno: text-link"
           href="https://docs.halo.run/developer-guide/core/framework"
           target="_blank"
           >Halo 架构概览</a

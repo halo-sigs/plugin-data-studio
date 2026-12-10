@@ -1,6 +1,8 @@
 import presetHaloDesignTokens from '@halo-dev/design-tokens/unocss';
 import { defineConfig, presetWind4, transformerCompileClass } from 'unocss';
 
+const haloDesignTokens = presetHaloDesignTokens({ preset: 'wind4' });
+
 export default defineConfig({
   presets: [
     presetWind4({
@@ -9,10 +11,14 @@ export default defineConfig({
       },
       preflights: {
         reset: false,
+        theme: false,
       },
       variablePrefix: 'data-studio-',
     }),
-    presetHaloDesignTokens({ preset: 'wind4' }),
+    {
+      ...haloDesignTokens,
+      preflights: [],
+    },
   ],
   transformers: [transformerCompileClass()],
   blocklist: ['transform'],
