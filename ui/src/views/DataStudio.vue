@@ -326,9 +326,9 @@ function deleteSelection() {
         <section ref="list" class="studio-records" aria-label="数据列表">
           <div class="studio-records-header">
             <div class=":uno: flex flex-wrap items-center justify-between gap-3">
-              <h2 class=":uno: min-w-0 break-words text-base text-gray-900 font-semibold">
+              <h2 class=":uno: min-w-0 break-words text-base text-foreground font-semibold">
                 {{ selectedScheme.groupVersionKind.kind }}
-                <span v-if="!isError" class=":uno: text-gray-500 font-normal"
+                <span v-if="!isError" class=":uno: text-foreground-muted font-normal"
                   >({{ data?.total || 0 }})</span
                 >
               </h2>
@@ -357,7 +357,7 @@ function deleteSelection() {
                 <button
                   v-if="keyword"
                   type="button"
-                  class=":uno: shrink-0 text-xs text-gray-500"
+                  class=":uno: shrink-0 text-xs text-foreground-muted"
                   @click="keyword = ''"
                 >
                   清空
@@ -446,7 +446,7 @@ function deleteSelection() {
             </div>
           </div>
           <div v-if="data?.items.length" class="studio-batch-bar">
-            <label class=":uno: flex items-center gap-2 text-sm text-gray-600">
+            <label class=":uno: flex items-center gap-2 text-sm text-foreground-secondary">
               <input
                 type="checkbox"
                 :checked="isSelectAll"
@@ -455,7 +455,9 @@ function deleteSelection() {
               />全选本页
             </label>
             <template v-if="selectedItems.size">
-              <span class=":uno: text-xs text-gray-500">已选 {{ selectedItems.size }} 条</span>
+              <span class=":uno: text-xs text-foreground-muted"
+                >已选 {{ selectedItems.size }} 条</span
+              >
               <VButton size="xs" @click="openExport([...selectedItems])">导出</VButton>
               <VButton size="xs" type="danger" @click="deleteSelection">删除</VButton>
             </template>
@@ -504,7 +506,9 @@ function deleteSelection() {
           </div>
           <div v-if="hasEditor || data?.total" class="studio-pagination">
             <template v-if="hasEditor">
-              <span class=":uno: mr-auto text-xs text-gray-500">共 {{ data?.total || 0 }} 条</span>
+              <span class=":uno: mr-auto text-xs text-foreground-muted"
+                >共 {{ data?.total || 0 }} 条</span
+              >
               <VButton
                 size="sm"
                 :disabled="page <= 1 || isLoading"
@@ -512,7 +516,7 @@ function deleteSelection() {
                 @click="page--"
                 ><TablerChevronLeft
               /></VButton>
-              <span class=":uno: text-xs text-gray-600"
+              <span class=":uno: text-xs text-foreground-secondary"
                 >{{ page }} / {{ data?.totalPages || 1 }}</span
               >
               <VButton
