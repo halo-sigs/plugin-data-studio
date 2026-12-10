@@ -124,7 +124,7 @@ defineExpose({ confirmLeave });
         <VButton size="sm" :disabled="isSubmitting" @click="close">返回列表</VButton>
         <VButton
           size="sm"
-          type="secondary"
+          color="neutral"
           :loading="isSubmitting"
           :disabled="isSubmitting"
           @click="save"
@@ -146,10 +146,10 @@ defineExpose({ confirmLeave });
     <template #footer>
       <div class=":uno: flex flex-wrap justify-end gap-2">
         <VButton :disabled="isSubmitting" @click="resolveNavigation(false)">继续编辑</VButton>
-        <VButton :disabled="isSubmitting" type="danger" @click="resolveNavigation(true)"
+        <VButton :disabled="isSubmitting" color="danger" @click="resolveNavigation(true)"
           >放弃修改</VButton
         >
-        <VButton type="secondary" :loading="isSubmitting" @click="saveAndLeave">保存并离开</VButton>
+        <VButton color="neutral" :loading="isSubmitting" @click="saveAndLeave">保存并离开</VButton>
       </div>
     </template>
   </VModal>

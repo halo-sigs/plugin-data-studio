@@ -102,7 +102,7 @@ const handleBatchDelete = async () => {
 
     <template #footer>
       <VSpace>
-        <VButton type="danger" :loading="isDeleting" @click="handleBatchDelete"> 确认删除 </VButton>
+        <VButton color="danger" :loading="isDeleting" @click="handleBatchDelete"> 确认删除 </VButton>
         <VButton @click="modal?.close()">取消</VButton>
       </VSpace>
     </template>
