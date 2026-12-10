@@ -1,7 +1,7 @@
 import { definePlugin } from '@halo-dev/ui-shared';
 import { markRaw } from 'vue';
 import TablerDatabaseEdit from '~icons/tabler/database-edit';
-import './styles/main.scss';
+import './styles/layers.scss';
 
 export default definePlugin({
   components: {},
