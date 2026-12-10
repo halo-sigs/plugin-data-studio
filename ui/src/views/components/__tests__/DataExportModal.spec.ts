@@ -264,7 +264,7 @@ describe('DataExportModal', () => {
   it('hides CSV columns and sends no columns for JSON', async () => {
     const wrapper = await mountModal();
 
-    await wrapper.get('input[type="radio"][value="JSON"]').setValue(true);
+    await button(wrapper, 'JSON').trigger('click');
 
     expect(wrapper.find('.studio-export-column').exists()).toBe(false);
     await button(wrapper, '导出 12 条').trigger('click');
@@ -323,9 +323,9 @@ describe('DataExportModal', () => {
     expect(wrapper.emitted('select-preset')?.[0]?.[0]).toMatchObject({
       metadata: { name: 'titles' },
     });
-    expect(wrapper.get<HTMLInputElement>('input[value="JSON"]').element.checked).toBe(true);
+    expect(button(wrapper, 'JSON').attributes('aria-checked')).toBe('true');
     // A JSON preset keeps the current CSV columns for switching back.
-    await wrapper.get('input[value="CSV"]').setValue(true);
+    await button(wrapper, 'CSV').trigger('click');
     expect(fields(wrapper)).toEqual(['metadata.name', 'metadata.creationTimestamp']);
   });
 

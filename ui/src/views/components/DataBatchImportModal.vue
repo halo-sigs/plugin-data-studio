@@ -141,7 +141,7 @@ const resetForm = () => {
     <template #footer>
       <VSpace>
         <VButton
-          type="secondary"
+          color="neutral"
           :loading="isSubmitting"
           :disabled="selectedFiles.length === 0"
           @click="handleBatchImport"

@@ -100,7 +100,7 @@ function apply() {
     </div>
     <div class="studio-query-panel-actions">
       <VButton size="sm" @click="emit('close')">收起</VButton>
-      <VButton size="sm" type="secondary" :disabled="!dirty" title="Ctrl / ⌘ + Enter" @click="apply"
+      <VButton size="sm" color="neutral" :disabled="!dirty" title="Ctrl / ⌘ + Enter" @click="apply"
         >应用</VButton
       >
     </div>

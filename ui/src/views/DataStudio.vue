@@ -19,6 +19,7 @@ import {
   VDropdownItem,
   VEntityContainer,
   VLoading,
+  VPageHeader,
   VPagination,
 } from '@halo-dev/components';
 import { useQuery, useQueryClient } from '@tanstack/vue-query';
@@ -299,19 +300,17 @@ function deleteSelection() {
     :scheme="selectedScheme"
     @close="exportHistoryVisible = false"
   />
-  <!-- Follow VPageHeader's title structure, with the model picker beside it. -->
-  <header class="page-header studio-page-header">
-    <h2 class="page-header__title">
-      <TablerDatabaseEdit />
-      <span class="page-header__title-text">Data Studio</span>
-    </h2>
-    <ModelSelector
-      :schemes="schemes || []"
-      :selected="selectedScheme"
-      :loading="loadingSchemes"
-      @select="selectScheme"
-    />
-  </header>
+  <VPageHeader title="Data Studio">
+    <template #icon><TablerDatabaseEdit /></template>
+    <template #actions>
+      <ModelSelector
+        :schemes="schemes || []"
+        :selected="selectedScheme"
+        :loading="loadingSchemes"
+        @select="selectScheme"
+      />
+    </template>
+  </VPageHeader>
   <div class="studio-page">
     <VCard :body-class="['data-studio-card-body']" class="studio-card">
       <div v-if="schemesError" class="studio-empty" role="alert">
@@ -343,7 +342,7 @@ function deleteSelection() {
                   </template>
                 </VDropdown>
                 <VButton size="sm" @click="openExport()">导出</VButton>
-                <VButton size="sm" type="secondary" @click="edit()">新增</VButton>
+                <VButton size="sm" color="neutral" @click="edit()">新增</VButton>
               </div>
             </div>
             <div class="studio-search-row">
@@ -459,7 +458,7 @@ function deleteSelection() {
                 >已选 {{ selectedItems.size }} 条</span
               >
               <VButton size="xs" @click="openExport([...selectedItems])">导出</VButton>
-              <VButton size="xs" type="danger" @click="deleteSelection">删除</VButton>
+              <VButton size="xs" color="danger" @click="deleteSelection">删除</VButton>
             </template>
           </div>
           <div class="studio-records-scroll">

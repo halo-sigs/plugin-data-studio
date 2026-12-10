@@ -57,7 +57,7 @@ const handleSkip = () => {
         <VButton @click="$router.back()">返回</VButton>
         <VButton @click="handleSkip">不再提醒</VButton>
         <VButton @click="$router.push({ name: 'Backup' })">去备份</VButton>
-        <VButton type="secondary" @click="modal?.close()">我已确认</VButton>
+        <VButton color="neutral" @click="modal?.close()">我已确认</VButton>
       </div>
     </template>
   </VModal>

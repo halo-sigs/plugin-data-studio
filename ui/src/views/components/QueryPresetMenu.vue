@@ -218,7 +218,7 @@ function remove(preset: QueryPreset) {
     <template #footer>
       <VSpace>
         <!-- @vue-ignore -->
-        <VButton type="secondary" :loading="saving" @click="$formkit.submit('studio-preset-form')"
+        <VButton color="neutral" :loading="saving" @click="$formkit.submit('studio-preset-form')"
           >保存</VButton
         >
         <VButton @click="saveModalVisible = false">取消</VButton>

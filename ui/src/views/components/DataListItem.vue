@@ -92,7 +92,7 @@ function handleDelete() {
       />
       <VEntityField v-if="data.metadata.deletionTimestamp">
         <template #description>
-          <VStatusDot v-tooltip="'删除中'" state="warning" animate />
+          <VStatusDot state="processing" label="删除中" />
         </template>
       </VEntityField>
     </template>

@@ -18,7 +18,16 @@ import {
 import { formatDateRange } from '@/utils/date-range';
 import { exportFieldPaths, normalizeExportConfig } from '@/utils/export';
 import { axiosInstance } from '@halo-dev/api-client';
-import { Toast, VButton, VDropdown, VDropdownItem, VModal, VSpace } from '@halo-dev/components';
+import {
+  Toast,
+  VButton,
+  VDropdown,
+  VDropdownItem,
+  VModal,
+  VSegmentedControl,
+  VSpace,
+  type SegmentedControlOption,
+} from '@halo-dev/components';
 import { useQuery } from '@tanstack/vue-query';
 import { computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import TablerArrowDown from '~icons/tabler/arrow-down';
@@ -63,6 +72,10 @@ function toDrafts(items: ExportColumn[]): ColumnDraft[] {
 }
 
 const format = ref<ExportFormat>('CSV');
+const formatOptions: SegmentedControlOption<ExportFormat>[] = [
+  { value: 'CSV', label: 'CSV' },
+  { value: 'JSON', label: 'JSON' },
+];
 const columns = ref<ColumnDraft[]>(
   toDrafts([
     { field: 'metadata.name', header: '名称' },
@@ -356,17 +369,13 @@ async function create() {
       </div>
 
       <div class="studio-export-row">
-        <span id="studio-export-format-label" class="studio-export-label">格式</span>
-        <div
-          class="studio-segmented"
-          role="radiogroup"
-          aria-labelledby="studio-export-format-label"
-        >
-          <label v-for="option in ['CSV', 'JSON'] as const" :key="option">
-            <input v-model="format" type="radio" name="studio-export-format" :value="option" />
-            <span>{{ option }}</span>
-          </label>
-        </div>
+        <span class="studio-export-label">格式</span>
+        <VSegmentedControl
+          v-model="format"
+          :options="formatOptions"
+          size="sm"
+          aria-label="导出格式"
+        />
       </div>
 
       <div v-if="format === 'CSV'" class="studio-export-row">
@@ -448,7 +457,7 @@ async function create() {
     <template #footer>
       <div class=":uno: w-full flex items-center justify-between gap-3">
         <VSpace>
-          <VButton type="secondary" :loading="submitting" :disabled="!canSubmit" @click="create">{{
+          <VButton color="neutral" :loading="submitting" :disabled="!canSubmit" @click="create">{{
             submitText
           }}</VButton>
           <VButton @click="emit('close')">取消</VButton>
