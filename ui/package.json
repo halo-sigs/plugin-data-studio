@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@halo-dev/api-client": "^2.27.0",
-    "@halo-dev/components": "^2.27.0",
+    "@halo-dev/components": "https://pkg.pr.new/halo-dev/halo/@halo-dev/components@f8471ae",
     "@halo-dev/ui-shared": "^2.27.0",
     "@internationalized/date": "^3.12.4",
     "@tanstack/vue-query": "4.37.1",
@@ -24,9 +24,10 @@
     "reka-ui": "^2.11.0",
     "vanilla-jsoneditor": "^3.13.0",
     "vue": "^3.5.40",
-    "vue-router": "~5.1.0"
+    "vue-router": "5.6.1"
   },
   "devDependencies": {
+    "@halo-dev/design-tokens": "https://pkg.pr.new/halo-dev/halo/@halo-dev/design-tokens@f8471ae",
     "@halo-dev/ui-plugin-bundler-kit": "^2.27.0",
     "@iconify-json/tabler": "^1.2.33",
     "@tsconfig/node24": "^24.0.4",
