@@ -84,7 +84,7 @@ const handleBatchDelete = async () => {
           <div
             v-for="(result, index) in deleteResults"
             :key="index"
-            class=":uno: text-sm p-2 mb-1 rounded-base"
+            class=":uno: text-sm p-2 mb-1 rounded-[var(--ui-radius)]"
             :class="{
               ':uno: bg-surface-subtle text-foreground-secondary': result.status === 'success',
               ':uno: bg-danger-soft text-danger-strong': result.status === 'error',
