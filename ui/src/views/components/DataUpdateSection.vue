@@ -116,7 +116,7 @@ defineExpose({ confirmLeave });
         </h2>
         <span
           v-if="dirty"
-          class=":uno: shrink-0 rounded-base bg-surface-muted px-2 py-1 text-xs text-foreground-muted"
+          class=":uno: shrink-0 rounded-[var(--ui-radius)] bg-surface-muted px-2 py-1 text-xs text-foreground-muted"
           >未保存</span
         >
       </div>
@@ -124,7 +124,7 @@ defineExpose({ confirmLeave });
         <VButton size="sm" :disabled="isSubmitting" @click="close">返回列表</VButton>
         <VButton
           size="sm"
-          type="secondary"
+          color="neutral"
           :loading="isSubmitting"
           :disabled="isSubmitting"
           @click="save"
@@ -146,10 +146,10 @@ defineExpose({ confirmLeave });
     <template #footer>
       <div class=":uno: flex flex-wrap justify-end gap-2">
         <VButton :disabled="isSubmitting" @click="resolveNavigation(false)">继续编辑</VButton>
-        <VButton :disabled="isSubmitting" type="danger" @click="resolveNavigation(true)"
+        <VButton :disabled="isSubmitting" color="danger" @click="resolveNavigation(true)"
           >放弃修改</VButton
         >
-        <VButton type="secondary" :loading="isSubmitting" @click="saveAndLeave">保存并离开</VButton>
+        <VButton color="neutral" :loading="isSubmitting" @click="saveAndLeave">保存并离开</VButton>
       </div>
     </template>
   </VModal>

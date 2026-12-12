@@ -84,7 +84,7 @@ const handleBatchDelete = async () => {
           <div
             v-for="(result, index) in deleteResults"
             :key="index"
-            class=":uno: text-sm p-2 mb-1 rounded-base"
+            class=":uno: text-sm p-2 mb-1 rounded-[var(--ui-radius)]"
             :class="{
               ':uno: bg-surface-subtle text-foreground-secondary': result.status === 'success',
               ':uno: bg-danger-soft text-danger-strong': result.status === 'error',
@@ -102,7 +102,7 @@ const handleBatchDelete = async () => {
 
     <template #footer>
       <VSpace>
-        <VButton type="danger" :loading="isDeleting" @click="handleBatchDelete"> 确认删除 </VButton>
+        <VButton color="danger" :loading="isDeleting" @click="handleBatchDelete"> 确认删除 </VButton>
         <VButton @click="modal?.close()">取消</VButton>
       </VSpace>
     </template>
