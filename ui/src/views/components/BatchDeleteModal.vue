@@ -73,7 +73,7 @@ const handleBatchDelete = async () => {
   <VModal ref="modal" title="批量删除数据" @close="emit('close')">
     <div class=":uno: p-4">
       <div class=":uno: mb-4">
-        <p class=":uno: text-sm text-gray-600">
+        <p class=":uno: text-sm text-foreground-muted">
           确定要删除选中的 {{ selectedItems.size }} 条数据吗？此操作不可恢复。
         </p>
       </div>
@@ -84,10 +84,10 @@ const handleBatchDelete = async () => {
           <div
             v-for="(result, index) in deleteResults"
             :key="index"
-            class=":uno: text-sm p-2 mb-1 rounded"
+            class=":uno: text-sm p-2 mb-1 rounded-base"
             :class="{
-              ':uno: bg-gray-50 text-gray-700': result.status === 'success',
-              ':uno: bg-red-50 text-red-700': result.status === 'error',
+              ':uno: bg-surface-subtle text-foreground-secondary': result.status === 'success',
+              ':uno: bg-danger-soft text-danger-strong': result.status === 'error',
             }"
           >
             <div class=":uno: flex items-center justify-between">
