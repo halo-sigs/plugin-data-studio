@@ -116,7 +116,7 @@ defineExpose({ confirmLeave });
         </h2>
         <span
           v-if="dirty"
-          class=":uno: shrink-0 rounded-base bg-surface-muted px-2 py-1 text-xs text-foreground-muted"
+          class=":uno: shrink-0 rounded-[var(--ui-radius)] bg-surface-muted px-2 py-1 text-xs text-foreground-muted"
           >未保存</span
         >
       </div>

@@ -122,7 +122,7 @@ const resetForm = () => {
           <div
             v-for="(result, index) in importResults"
             :key="index"
-            class=":uno: mb-1 rounded-base p-2 text-sm"
+            class=":uno: mb-1 rounded-[var(--ui-radius)] p-2 text-sm"
             :class="{
               ':uno: bg-surface-subtle text-foreground-secondary': result.status === 'success',
               ':uno: bg-danger-soft text-danger-strong': result.status === 'error',
