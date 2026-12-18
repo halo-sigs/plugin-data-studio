@@ -92,16 +92,16 @@ export function exportJobStatusLabel(job: ExportJob): string {
   }
 }
 
-export function exportJobStatusState(job: ExportJob): 'default' | 'success' | 'warning' | 'error' {
+export function exportJobStatusColor(job: ExportJob): 'neutral' | 'success' | 'warning' | 'danger' {
   switch (job.status?.phase) {
     case 'RUNNING':
       return 'warning';
     case 'SUCCEEDED':
       return 'success';
     case 'FAILED':
-      return 'error';
+      return 'danger';
     default:
-      return 'default';
+      return 'neutral';
   }
 }
 

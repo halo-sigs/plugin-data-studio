@@ -4,8 +4,8 @@ import { apiErrorMessage, EXPORT_JOB_API, schemeApiVersion } from '@/utils/api';
 import {
   exportDownloadUrl,
   exportJobDescription,
+  exportJobStatusColor,
   exportJobStatusLabel,
-  exportJobStatusState,
   isExportJobActive,
 } from '@/utils/export';
 import { axiosInstance } from '@halo-dev/api-client';
@@ -115,7 +115,7 @@ function remove(job: ExportJob) {
                 >
                 <VStatusDot
                   v-else
-                  :state="exportJobStatusState(job)"
+                  :color="exportJobStatusColor(job)"
                   :animate="isExportJobActive(job)"
                   :text="exportJobStatusLabel(job)"
                 />
