@@ -1,7 +1,7 @@
 package run.halo.studio.data;
 
 import java.time.Instant;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 import run.halo.app.extension.ListOptions;
 import run.halo.app.extension.index.query.Queries;
 
