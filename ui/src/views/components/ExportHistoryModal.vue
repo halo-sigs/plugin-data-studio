@@ -4,8 +4,8 @@ import { apiErrorMessage, EXPORT_JOB_API, schemeApiVersion } from '@/utils/api';
 import {
   exportDownloadUrl,
   exportJobDescription,
+  exportJobStatusColor,
   exportJobStatusLabel,
-  exportJobStatusState,
   isExportJobActive,
 } from '@/utils/export';
 import { axiosInstance } from '@halo-dev/api-client';
@@ -88,7 +88,8 @@ function remove(job: ExportJob) {
   <VModal
     title="导出记录"
     :width="640"
-    :body-class="['studio-export-history-body']"
+    mount-to-body
+    :body-class="['studio-export-history-body', 'data-studio-scope']"
     @close="emit('close')"
   >
     <div class="studio-export-history">
@@ -115,7 +116,7 @@ function remove(job: ExportJob) {
                 >
                 <VStatusDot
                   v-else
-                  :state="exportJobStatusState(job)"
+                  :color="exportJobStatusColor(job)"
                   :animate="isExportJobActive(job)"
                   :text="exportJobStatusLabel(job)"
                 />
@@ -138,7 +139,7 @@ function remove(job: ExportJob) {
       </div>
     </div>
     <template #footer>
-      <div class=":uno: w-full flex items-center justify-between gap-3">
+      <div class="studio-modal-footer studio-modal-footer--split">
         <span class="studio-export-hint">文件保留 24 小时</span>
         <VSpace>
           <VButton @click="emit('close')">关闭</VButton>

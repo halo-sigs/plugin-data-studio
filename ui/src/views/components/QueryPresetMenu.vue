@@ -11,6 +11,7 @@ import { axiosInstance } from '@halo-dev/api-client';
 import {
   Dialog,
   Toast,
+  VBadge,
   VButton,
   VDropdown,
   VDropdownDivider,
@@ -157,35 +158,48 @@ function remove(preset: QueryPreset) {
 
 <template>
   <VDropdown>
-    <VButton class="studio-preset-trigger" :class="{ active: !!activePreset }">
-      <TablerBookmark aria-hidden="true" />
-      <span class="studio-preset-trigger-name">{{
-        activePreset?.spec.displayName || placeholder || '查询方案'
-      }}</span>
-      <span v-if="modified" class="studio-preset-modified" title="方案已修改">*</span>
-      <TablerChevronDown aria-hidden="true" />
+    <VButton
+      class="studio-preset-trigger"
+      :class="{ active: !!activePreset }"
+      :color="activePreset ? 'primary' : 'neutral'"
+      :variant="activePreset ? 'soft' : 'outline'"
+    >
+      <span class="studio-preset-trigger-content">
+        <TablerBookmark aria-hidden="true" />
+        <span class="studio-preset-trigger-name">{{
+          activePreset?.spec.displayName || placeholder || '查询方案'
+        }}</span>
+        <VBadge
+          v-if="modified"
+          class="studio-preset-modified"
+          dot
+          color="warning"
+          label="方案已修改"
+        />
+        <TablerChevronDown aria-hidden="true" />
+      </span>
     </VButton>
     <template #popper>
-      <div class="studio-preset-menu">
+      <div class="studio-preset-menu data-studio-scope">
         <VDropdownItem v-if="isError" @click="refetch()">方案加载失败，点击重试</VDropdownItem>
         <VDropdownItem
           v-for="preset in presets"
           :key="preset.metadata.name"
-          v-close-popper
+          checkable
           :selected="preset.metadata.name === activePreset?.metadata.name"
           @click="emit('select', preset)"
         >
           {{ preset.spec.displayName }}
         </VDropdownItem>
         <VDropdownDivider v-if="presets.length || isError" />
-        <VDropdownItem v-close-popper :disabled="!canSave" @click="saveModalVisible = true"
+        <VDropdownItem :disabled="!canSave" @click="saveModalVisible = true"
           >保存为新方案…</VDropdownItem
         >
         <template v-if="activePreset">
-          <VDropdownItem v-if="canUpdate" v-close-popper @click="update(activePreset)"
+          <VDropdownItem v-if="canUpdate" @click="update(activePreset)"
             >更新「{{ activePreset.spec.displayName }}」</VDropdownItem
           >
-          <VDropdownItem v-close-popper type="danger" @click="remove(activePreset)"
+          <VDropdownItem type="danger" @click="remove(activePreset)"
             >删除「{{ activePreset.spec.displayName }}」</VDropdownItem
           >
         </template>
@@ -197,6 +211,8 @@ function remove(preset: QueryPreset) {
     v-if="saveModalVisible"
     title="保存为新方案"
     :width="400"
+    mount-to-body
+    :body-class="['data-studio-scope']"
     @close="saveModalVisible = false"
   >
     <FormKit
@@ -216,13 +232,19 @@ function remove(preset: QueryPreset) {
       />
     </FormKit>
     <template #footer>
-      <VSpace>
-        <!-- @vue-ignore -->
-        <VButton type="secondary" :loading="saving" @click="$formkit.submit('studio-preset-form')"
-          >保存</VButton
-        >
-        <VButton @click="saveModalVisible = false">取消</VButton>
-      </VSpace>
+      <div class="studio-modal-footer">
+        <VSpace wrap>
+          <!-- @vue-ignore -->
+          <VButton
+            color="neutral"
+            variant="solid"
+            :loading="saving"
+            @click="$formkit.submit('studio-preset-form')"
+            >保存</VButton
+          >
+          <VButton @click="saveModalVisible = false">取消</VButton>
+        </VSpace>
+      </div>
     </template>
   </VModal>
 </template>

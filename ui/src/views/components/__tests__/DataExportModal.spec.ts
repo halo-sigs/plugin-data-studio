@@ -22,21 +22,32 @@ vi.mock('@halo-dev/components', async (importOriginal) => {
     ...(await importOriginal<typeof import('@halo-dev/components')>()),
     Toast: { success, error },
     VModal: defineComponent({
-      props: ['title', 'width'],
+      props: ['title', 'width', 'mountToBody', 'bodyClass'],
       emits: ['close'],
       template:
         '<div class="modal"><h2>{{ title }}</h2><slot name="actions" /><slot /><slot name="footer" /></div>',
     }),
     VButton: defineComponent({
-      props: ['type', 'size', 'loading', 'disabled'],
+      props: ['color', 'variant', 'size', 'shape', 'label', 'loading', 'disabled'],
       emits: ['click'],
       template:
         '<button type="button" :disabled="disabled" @click="$emit(\'click\')"><slot /></button>',
     }),
-    VDropdown: defineComponent({ template: '<div><slot /><slot name="popper" /></div>' }),
-    VDropdownItem: defineComponent({
-      emits: ['click'],
-      template: '<button type="button" class="item" @click="$emit(\'click\')"><slot /></button>',
+    VPopover: defineComponent({
+      props: ['open', 'placement', 'arrow', 'contentClass'],
+      emits: ['update:open', 'open-auto-focus'],
+      setup: (props, { emit, expose }) => {
+        const close = () => emit('update:open', false);
+        const show = () => emit('update:open', true);
+        const toggle = (event: MouseEvent) => {
+          if ((event.target as HTMLElement | null)?.closest('.popover-content')) return;
+          emit('update:open', !props.open);
+        };
+        expose({ close });
+        return { close, show, toggle };
+      },
+      template:
+        '<div class="popover-stub" @click="toggle"><slot :open="open" :show="show" :hide="close" /><div v-if="open" class="popover-content"><slot name="content" :open="open" :close="close" /></div></div>',
     }),
     VSpace: defineComponent({ template: '<div><slot /></div>' }),
   };
@@ -92,6 +103,10 @@ function button(wrapper: Awaited<ReturnType<typeof mountModal>>, text: string) {
 }
 function fields(wrapper: Awaited<ReturnType<typeof mountModal>>) {
   return wrapper.findAll('.studio-export-field').map((item) => item.text());
+}
+async function openFieldPicker(wrapper: Awaited<ReturnType<typeof mountModal>>) {
+  await button(wrapper, '添加字段').trigger('click');
+  return wrapper.get('input[aria-label="搜索字段"]');
 }
 
 beforeEach(() => {
@@ -203,18 +218,21 @@ describe('DataExportModal', () => {
     const wrapper = await mountModal();
 
     // Enter picks the first schema match, or the typed path when nothing matches.
-    await wrapper.get('input[aria-label="搜索字段"]').setValue('TIT');
-    await wrapper.get('input[aria-label="搜索字段"]').trigger('keydown', { key: 'Enter' });
-    await wrapper.get('input[aria-label="搜索字段"]').setValue('status.phase');
-    await wrapper.get('input[aria-label="搜索字段"]').trigger('keydown', { key: 'Enter' });
+    const firstSearch = await openFieldPicker(wrapper);
+    await firstSearch.setValue('TIT');
+    await firstSearch.trigger('keydown', { key: 'Enter' });
+    expect(wrapper.find('.studio-export-picker').exists()).toBe(false);
+
+    const secondSearch = await openFieldPicker(wrapper);
+    await secondSearch.setValue('status.phase');
+    await secondSearch.trigger('keydown', { key: 'Enter' });
     expect(fields(wrapper)).toEqual([
       'metadata.name',
       'metadata.creationTimestamp',
       'spec.title',
       'status.phase',
     ]);
-    // Added fields leave the picker.
-    expect(button(wrapper, 'spec.title')).toBeUndefined();
+    expect(wrapper.find('.studio-export-picker').exists()).toBe(false);
 
     await wrapper.get('input[aria-label="spec.title 的表头"]').setValue('标题');
     await wrapper.get('[aria-label="移动 spec.title"]').trigger('keydown', { key: 'ArrowUp' });
@@ -232,6 +250,29 @@ describe('DataExportModal', () => {
         ],
       },
     });
+  });
+
+  it('searches schema fields, adds custom paths and closes the picker on Escape', async () => {
+    const wrapper = await mountModal();
+
+    const search = await openFieldPicker(wrapper);
+    await search.setValue('spec.title');
+    expect(wrapper.findAll('.studio-export-option').map((item) => item.text())).toEqual([
+      'spec.title',
+    ]);
+
+    await search.trigger('keydown', { key: 'Escape' });
+    expect(wrapper.find('.studio-export-picker').exists()).toBe(false);
+
+    const customSearch = await openFieldPicker(wrapper);
+    await customSearch.setValue('spec.custom.path');
+    expect(wrapper.findAll('.studio-export-option').map((item) => item.text())).toEqual([
+      '添加 spec.custom.path',
+    ]);
+    await customSearch.trigger('keydown', { key: 'Enter' });
+
+    expect(fields(wrapper)).toContain('spec.custom.path');
+    expect(wrapper.find('.studio-export-picker').exists()).toBe(false);
   });
 
   it('reorders columns by dragging the grip onto another row', async () => {
@@ -264,8 +305,9 @@ describe('DataExportModal', () => {
   it('hides CSV columns and sends no columns for JSON', async () => {
     const wrapper = await mountModal();
 
-    await wrapper.get('input[type="radio"][value="JSON"]').setValue(true);
+    await wrapper.get('[role="radio"][value="JSON"]').trigger('click');
 
+    expect(wrapper.get('[role="radio"][value="JSON"]').attributes('aria-checked')).toBe('true');
     expect(wrapper.find('.studio-export-column').exists()).toBe(false);
     await button(wrapper, '导出 12 条').trigger('click');
     await flushPromises();
@@ -323,9 +365,9 @@ describe('DataExportModal', () => {
     expect(wrapper.emitted('select-preset')?.[0]?.[0]).toMatchObject({
       metadata: { name: 'titles' },
     });
-    expect(wrapper.get<HTMLInputElement>('input[value="JSON"]').element.checked).toBe(true);
+    expect(wrapper.get('[role="radio"][value="JSON"]').attributes('aria-checked')).toBe('true');
     // A JSON preset keeps the current CSV columns for switching back.
-    await wrapper.get('input[value="CSV"]').setValue(true);
+    await wrapper.get('[role="radio"][value="CSV"]').trigger('click');
     expect(fields(wrapper)).toEqual(['metadata.name', 'metadata.creationTimestamp']);
   });
 

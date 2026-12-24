@@ -13,12 +13,15 @@ import { axiosInstance } from '@halo-dev/api-client';
 import {
   Dialog,
   Toast,
+  VActionBar,
   VButton,
   VCard,
   VDropdown,
   VDropdownItem,
   VEntityContainer,
   VLoading,
+  VPageHeader,
+  VPageShell,
   VPagination,
 } from '@halo-dev/components';
 import { useQuery, useQueryClient } from '@tanstack/vue-query';
@@ -274,46 +277,27 @@ function deleteSelection() {
 </script>
 
 <template>
-  <WarningModal />
-  <DataBatchImportModal
-    v-if="batchImportModalVisible && selectedScheme"
-    :scheme="selectedScheme"
-    @close="batchImportModalVisible = false"
-  />
-  <DataExportModal
-    v-if="exportModalVisible && selectedScheme"
-    :scheme="selectedScheme"
-    v-model:keyword="keyword"
-    :query="appliedQuery"
-    :selection="exportSelectionNames"
-    :active-preset="activePreset"
-    @update:query="applyQuery"
-    @select-preset="applyPreset"
-    @remove-preset="presetRemoved"
-    @close="exportModalVisible = false"
-    @created="openExportHistory"
-    @history="openExportHistory"
-  />
-  <ExportHistoryModal
-    v-if="exportHistoryVisible && selectedScheme"
-    :scheme="selectedScheme"
-    @close="exportHistoryVisible = false"
-  />
-  <!-- Follow VPageHeader's title structure, with the model picker beside it. -->
-  <header class="page-header studio-page-header">
-    <h2 class="page-header__title">
-      <TablerDatabaseEdit />
-      <span class="page-header__title-text">Data Studio</span>
-    </h2>
-    <ModelSelector
-      :schemes="schemes || []"
-      :selected="selectedScheme"
-      :loading="loadingSchemes"
-      @select="selectScheme"
-    />
-  </header>
-  <div class="studio-page">
-    <VCard :body-class="['data-studio-card-body']" class="studio-card">
+  <VPageShell fill class="data-studio-root">
+    <template #header>
+      <VPageHeader title="Data Studio">
+        <template #icon><TablerDatabaseEdit /></template>
+        <template #actions>
+          <ModelSelector
+            :schemes="schemes || []"
+            :selected="selectedScheme"
+            :loading="loadingSchemes"
+            @select="selectScheme"
+          />
+        </template>
+      </VPageHeader>
+    </template>
+    <VCard
+      flush
+      full-height
+      :body-class="['data-studio-card-body']"
+      overflow="visible"
+      class="studio-card"
+    >
       <div v-if="schemesError" class="studio-empty" role="alert">
         <p>模型加载失败</p>
         <VButton size="sm" @click="reloadSchemes()">重试</VButton>
@@ -325,25 +309,25 @@ function deleteSelection() {
       <div v-else class="studio-workspace" :class="{ 'has-editor': hasEditor }">
         <section ref="list" class="studio-records" aria-label="数据列表">
           <div class="studio-records-header">
-            <div class=":uno: flex flex-wrap items-center justify-between gap-3">
-              <h2 class=":uno: min-w-0 break-words text-base text-gray-900 font-semibold">
+            <div class="studio-records-title-row">
+              <h2 class=":uno: text-base text-foreground font-semibold min-w-0 break-words">
                 {{ selectedScheme.groupVersionKind.kind }}
-                <span v-if="!isError" class=":uno: text-gray-500 font-normal"
+                <span v-if="!isError" class=":uno: text-foreground-muted font-normal"
                   >({{ data?.total || 0 }})</span
                 >
               </h2>
-              <div v-if="!hasEditor" class=":uno: flex items-center gap-2">
+              <div v-if="!hasEditor" class=":uno: flex gap-2 items-center">
                 <VDropdown>
                   <VButton size="sm">导入</VButton>
                   <template #popper>
-                    <VDropdownItem v-close-popper @click="open()">导入单条数据</VDropdownItem>
-                    <VDropdownItem v-close-popper @click="batchImportModalVisible = true"
+                    <VDropdownItem @click="open()">导入单条数据</VDropdownItem>
+                    <VDropdownItem @click="batchImportModalVisible = true"
                       >批量导入</VDropdownItem
                     >
                   </template>
                 </VDropdown>
                 <VButton size="sm" @click="openExport()">导出</VButton>
-                <VButton size="sm" type="secondary" @click="edit()">新增</VButton>
+                <VButton size="sm" color="neutral" variant="solid" @click="edit()">新增</VButton>
               </div>
             </div>
             <div class="studio-search-row">
@@ -357,7 +341,7 @@ function deleteSelection() {
                 <button
                   v-if="keyword"
                   type="button"
-                  class=":uno: shrink-0 text-xs text-gray-500"
+                  class=":uno: text-xs text-foreground-muted shrink-0"
                   @click="keyword = ''"
                 >
                   清空
@@ -366,12 +350,15 @@ function deleteSelection() {
               <div class="studio-query-actions">
                 <VButton
                   class="studio-query-trigger"
-                  :class="{ active: hasCustomQuery }"
+                  :color="hasCustomQuery ? 'primary' : 'neutral'"
+                  :variant="hasCustomQuery ? 'soft' : 'outline'"
                   :aria-expanded="queryPanelVisible"
                   @click="queryPanelVisible = !queryPanelVisible"
                 >
-                  <TablerFilter aria-hidden="true" />
-                  查询条件<span v-if="customQueryCount"> · {{ customQueryCount }}</span>
+                  <template #icon><TablerFilter aria-hidden="true" /></template>
+                  <span class="studio-query-trigger-content"
+                    >查询条件<span v-if="customQueryCount"> · {{ customQueryCount }}</span></span
+                  >
                 </VButton>
                 <QueryPresetMenu
                   :scheme="selectedScheme"
@@ -445,8 +432,8 @@ function deleteSelection() {
               <button type="button" class="studio-query-clear" @click="clearQuery">清除</button>
             </div>
           </div>
-          <div v-if="data?.items.length" class="studio-batch-bar">
-            <label class=":uno: flex items-center gap-2 text-sm text-gray-600">
+          <div v-if="data?.items.length" class="studio-select-all-row">
+            <label class=":uno: text-sm text-foreground-secondary flex gap-2 items-center">
               <input
                 type="checkbox"
                 :checked="isSelectAll"
@@ -454,17 +441,12 @@ function deleteSelection() {
                 @change="selectAll"
               />全选本页
             </label>
-            <template v-if="selectedItems.size">
-              <span class=":uno: text-xs text-gray-500">已选 {{ selectedItems.size }} 条</span>
-              <VButton size="xs" @click="openExport([...selectedItems])">导出</VButton>
-              <VButton size="xs" type="danger" @click="deleteSelection">删除</VButton>
-            </template>
           </div>
           <div class="studio-records-scroll">
             <VLoading v-if="isLoading" />
             <div v-else-if="isError" class="studio-empty" role="alert">
               <p>{{ indexError ? '条件无效或字段未建立索引' : dataError }}</p>
-              <div class=":uno: flex items-center gap-2">
+              <div class=":uno: flex gap-2 items-center">
                 <VButton
                   v-if="hasCustomQuery && !queryPanelVisible"
                   size="sm"
@@ -504,24 +486,28 @@ function deleteSelection() {
           </div>
           <div v-if="hasEditor || data?.total" class="studio-pagination">
             <template v-if="hasEditor">
-              <span class=":uno: mr-auto text-xs text-gray-500">共 {{ data?.total || 0 }} 条</span>
+              <span class=":uno: text-xs text-foreground-muted mr-auto"
+                >共 {{ data?.total || 0 }} 条</span
+              >
               <VButton
                 size="sm"
+                label="上一页"
                 :disabled="page <= 1 || isLoading"
-                aria-label="上一页"
                 @click="page--"
-                ><TablerChevronLeft
-              /></VButton>
-              <span class=":uno: text-xs text-gray-600"
+              >
+                <template #icon><TablerChevronLeft /></template>
+              </VButton>
+              <span class=":uno: text-xs text-foreground-secondary"
                 >{{ page }} / {{ data?.totalPages || 1 }}</span
               >
               <VButton
                 size="sm"
+                label="下一页"
                 :disabled="!data?.hasNext || isLoading"
-                aria-label="下一页"
                 @click="page++"
-                ><TablerChevronRight
-              /></VButton>
+              >
+                <template #icon><TablerChevronRight /></template>
+              </VButton>
             </template>
             <VPagination
               v-else
@@ -544,5 +530,41 @@ function deleteSelection() {
         />
       </div>
     </VCard>
-  </div>
+
+    <WarningModal />
+    <DataBatchImportModal
+      v-if="batchImportModalVisible && selectedScheme"
+      :scheme="selectedScheme"
+      @close="batchImportModalVisible = false"
+    />
+    <DataExportModal
+      v-if="exportModalVisible && selectedScheme"
+      :scheme="selectedScheme"
+      v-model:keyword="keyword"
+      :query="appliedQuery"
+      :selection="exportSelectionNames"
+      :active-preset="activePreset"
+      @update:query="applyQuery"
+      @select-preset="applyPreset"
+      @remove-preset="presetRemoved"
+      @close="exportModalVisible = false"
+      @created="openExportHistory"
+      @history="openExportHistory"
+    />
+    <ExportHistoryModal
+      v-if="exportHistoryVisible && selectedScheme"
+      :scheme="selectedScheme"
+      @close="exportHistoryVisible = false"
+    />
+    <VActionBar
+      :open="selectedItems.size > 0"
+      :count="selectedItems.size"
+      :all-selected="isSelectAll"
+      @close="selectedItems.clear()"
+      @toggle-select-all="selectAll"
+    >
+      <VButton size="sm" @click="openExport([...selectedItems])">导出</VButton>
+      <VButton size="sm" color="danger" @click="deleteSelection">删除</VButton>
+    </VActionBar>
+  </VPageShell>
 </template>
