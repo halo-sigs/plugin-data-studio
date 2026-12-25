@@ -1,11 +1,36 @@
 import type { Scheme } from '@/types';
-import {
-  VFilterDropdown,
-  type FilterDropdownGroup,
-} from '@halo-dev/components';
-import { mount } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { VLoading } from '@halo-dev/components';
+import { flushPromises, mount } from '@vue/test-utils';
+import { describe, expect, it, vi } from 'vitest';
+import { nextTick } from 'vue';
 import ModelSelector from '../ModelSelector.vue';
+
+vi.mock('@halo-dev/components', async (importOriginal) => {
+  const { defineComponent } = await import('vue');
+  return {
+    ...(await importOriginal<typeof import('@halo-dev/components')>()),
+    VPopover: defineComponent({
+      name: 'VPopover',
+      props: {
+        open: Boolean,
+        placement: String,
+        offset: Number,
+        contentClass: [String, Array, Object],
+      },
+      emits: ['update:open', 'open-auto-focus'],
+      template: `
+        <div class="v-popover-stub">
+          <div class="v-popover-trigger-stub" @click="$emit('update:open', !open)">
+            <slot :open="open" />
+          </div>
+          <template v-if="open">
+            <slot name="content" :open="open" />
+          </template>
+        </div>
+      `,
+    }),
+  };
+});
 
 function scheme(
   group: string,
@@ -26,11 +51,13 @@ const user = scheme('', 'v1alpha1', 'User');
 const page = scheme('content.halo.run', 'v1alpha1', 'Page');
 const post = scheme('content.halo.run', 'v1alpha1', 'Post');
 
-function mountSelector(options: {
-  schemes?: Scheme[];
-  selected?: Scheme;
-  loading?: boolean;
-} = {}) {
+function mountSelector(
+  options: {
+    schemes?: Scheme[];
+    selected?: Scheme;
+    loading?: boolean;
+  } = {}
+) {
   return mount(ModelSelector, {
     props: {
       schemes: options.schemes ?? [post, user, page],
@@ -40,58 +67,108 @@ function mountSelector(options: {
   });
 }
 
+async function openSelector(wrapper: ReturnType<typeof mountSelector>) {
+  await wrapper.find('.studio-model-trigger').trigger('click');
+  await nextTick();
+  await flushPromises();
+}
+
 describe('ModelSelector', () => {
-  it('groups models, sorts them and exposes searchable metadata', () => {
+  it('renders the selected model and grouped counts', async () => {
     const wrapper = mountSelector({ selected: post });
-    const dropdown = wrapper.findComponent(VFilterDropdown);
-    const options = (dropdown.props('options') ?? []) as FilterDropdownGroup[];
+    const trigger = wrapper.find('.studio-model-trigger');
 
-    expect(options.map((group) => group.label)).toEqual(['核心模型', 'content.halo.run']);
-    expect(options.map((group) => group.options.map((item) => item.label))).toEqual([
-      ['User'],
-      ['Page', 'Post'],
+    expect(trigger.text()).toContain('Post');
+    expect(trigger.text()).toContain('content.halo.run / v1alpha1');
+    expect(trigger.attributes('aria-expanded')).toBe('false');
+
+    await openSelector(wrapper);
+
+    expect(wrapper.find('.studio-model-summary').text()).toBe('共 3 个模型');
+    const groups = wrapper.findAll('.studio-model-group');
+    expect(groups.map((group) => group.find('.studio-model-group-label').text())).toEqual([
+      '核心模型',
+      'content.halo.run',
     ]);
-    expect(options[1]?.options[1]).toMatchObject({
-      label: 'Post',
-      value: post.type,
-      description: 'v1alpha1',
-      keywords: [
-        post.type,
-        post.groupVersionKind.kind,
-        post.groupVersionKind.version,
-        post.groupVersionKind.group,
-      ],
-    });
-    expect(dropdown.props()).toMatchObject({
-      modelValue: post.type,
-      selectedLabel: 'Post',
-      label: '模型',
-      title: '选择模型',
-      searchable: true,
-      deselectable: false,
-      loading: false,
-      variant: 'outline',
-      panelWidth: '24rem',
-    });
+    expect(groups.map((group) => group.find('.studio-model-group-count').text())).toEqual([
+      '1',
+      '2',
+    ]);
+    expect(
+      groups.map((group) => group.find('.studio-model-group-trigger').attributes('aria-expanded'))
+    ).toEqual(['false', 'true']);
+    expect(wrapper.find('.studio-model-option.selected').text()).toContain('Post');
+    expect(wrapper.find('.studio-model-option.selected').text()).toContain('v1alpha1');
   });
 
-  it('emits the selected model only for known options', async () => {
-    const wrapper = mountSelector();
-    const dropdown = wrapper.findComponent(VFilterDropdown);
+  it('toggles groups and filters models with search', async () => {
+    const wrapper = mountSelector({ selected: post });
+    await openSelector(wrapper);
 
-    dropdown.vm.$emit('update:modelValue', post.type);
-    dropdown.vm.$emit('update:modelValue', 'unknown');
-    dropdown.vm.$emit('update:modelValue', undefined);
+    const groupHeaders = wrapper.findAll('.studio-model-group-trigger');
+    await groupHeaders[0]!.trigger('click');
+    expect(groupHeaders[0]!.attributes('aria-expanded')).toBe('true');
+    await groupHeaders[0]!.trigger('click');
+    expect(groupHeaders[0]!.attributes('aria-expanded')).toBe('false');
 
-    expect(wrapper.emitted('select')).toEqual([[post]]);
+    const search = wrapper.find('input[role="searchbox"]');
+    await search.setValue('page');
+    expect(wrapper.find('.studio-model-summary').text()).toBe('匹配 1 个模型');
+    expect(wrapper.findAll('.studio-model-group-label').map((label) => label.text())).toEqual([
+      'content.halo.run',
+    ]);
+    expect(wrapper.find('.studio-model-group-count').text()).toBe('1');
+    expect(
+      wrapper
+        .findAll('.studio-model-option')
+        .map((option) => [
+          option.find('.studio-model-option-kind').text(),
+          option.find('.studio-model-option-version').text(),
+        ])
+    ).toEqual([['Page', 'v1alpha1']]);
+
+    await search.setValue('v1alpha1');
+    expect(wrapper.find('.studio-model-summary').text()).toBe('匹配 3 个模型');
+    expect(wrapper.findAll('.studio-model-group-count').map((count) => count.text())).toEqual([
+      '1',
+      '2',
+    ]);
+
+    await search.setValue('missing');
+    expect(wrapper.find('.studio-model-state').text()).toBe('没有匹配的模型。');
+
+    await search.setValue('');
+    expect(wrapper.find('.studio-model-summary').text()).toBe('共 3 个模型');
+    expect(wrapper.findAll('.studio-model-group-trigger')[1]!.attributes('aria-expanded')).toBe(
+      'true'
+    );
   });
 
-  it('passes loading and empty states to the dropdown', () => {
+  it('emits the selected model and closes the popover', async () => {
+    const wrapper = mountSelector({ selected: post });
+    await openSelector(wrapper);
+
+    const pageOption = wrapper
+      .findAll('.studio-model-option')
+      .find((option) => option.text().includes('Page'));
+    await pageOption!.trigger('click');
+    await nextTick();
+
+    expect(wrapper.emitted('select')).toEqual([[page]]);
+    expect(wrapper.find('.studio-model-panel').exists()).toBe(false);
+    expect(wrapper.find('.studio-model-trigger').attributes('aria-expanded')).toBe('false');
+  });
+
+  it('shows loading and empty states', async () => {
     const wrapper = mountSelector({ schemes: [], loading: true });
-    const dropdown = wrapper.findComponent(VFilterDropdown);
+    expect(wrapper.find('.studio-model-trigger').text()).toContain('正在加载模型');
+    await openSelector(wrapper);
 
-    expect(dropdown.props('options')).toEqual([]);
-    expect(dropdown.props('loading')).toBe(true);
-    expect(dropdown.props('emptyText')).toBe('当前没有可用模型。');
+    expect(wrapper.find('.studio-model-summary').text()).toBe('正在加载模型…');
+    expect(wrapper.findComponent(VLoading).exists()).toBe(true);
+
+    await wrapper.setProps({ loading: false });
+    expect(wrapper.find('.studio-model-summary').text()).toBe('共 0 个模型');
+    expect(wrapper.find('.studio-model-state').text()).toBe('当前没有可用模型。');
   });
 });

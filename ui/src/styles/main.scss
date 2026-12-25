@@ -48,19 +48,306 @@
     --spacing-control-icon-xl: var(--ui-control-icon-size-xl);
   }
 
-  .studio-card {
+  .studio-page {
+    display: flex;
     height: 100%;
+    min-height: 0;
+    flex-direction: column;
+    gap: var(--ui-control-gap-lg);
+  }
+
+  .studio-toolbar {
+    display: flex;
+    flex: none;
+    min-width: 0;
+    align-items: center;
+  }
+
+  .studio-card {
+    flex: 1 1 auto;
     min-height: 0;
     container-type: inline-size;
   }
 
   .data-studio-card-body {
     display: flex;
-    height: 100% !important;
+    flex: 1 1 auto;
     min-height: 0;
     flex-direction: column;
     padding: 0 !important;
     overflow: hidden;
+  }
+
+  .studio-model-trigger {
+    display: inline-flex;
+    width: 15rem;
+    max-width: 100%;
+    min-height: var(--ui-control-height-xl);
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ui-control-gap-sm);
+    padding: var(--ui-control-gap-xs) var(--ui-control-padding-x-md);
+    border: 1px solid var(--ui-color-input);
+    border-radius: var(--ui-radius);
+    background: var(--ui-color-surface);
+    color: var(--ui-color-foreground);
+    text-align: left;
+    cursor: pointer;
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease;
+  }
+
+  .studio-model-trigger:hover,
+  .studio-model-trigger[data-state='open'] {
+    border-color: var(--ui-color-ring);
+    background: var(--ui-color-surface-hover);
+  }
+
+  .studio-model-trigger:active {
+    background: var(--ui-color-surface-pressed);
+  }
+
+  .studio-model-trigger:focus-visible {
+    outline: var(--ui-focus-ring-width) solid var(--ui-color-ring);
+    outline-offset: calc(var(--ui-focus-ring-width) * 1.5);
+  }
+
+  .studio-model-trigger-text {
+    display: flex;
+    min-width: 0;
+    flex: 1 1 auto;
+    flex-direction: column;
+  }
+
+  .studio-model-trigger-kind,
+  .studio-model-trigger-meta {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .studio-model-trigger-kind {
+    color: var(--ui-color-foreground);
+    font-size: var(--ui-control-font-size-md);
+    line-height: var(--ui-control-line-height-md);
+    font-weight: 600;
+  }
+
+  .studio-model-trigger-meta {
+    color: var(--ui-color-foreground-muted);
+    font-size: var(--ui-control-font-size-xs);
+    line-height: var(--ui-control-line-height-xs);
+  }
+
+  .studio-model-trigger-chevron {
+    flex-shrink: 0;
+    width: var(--ui-control-icon-size-sm);
+    height: var(--ui-control-icon-size-sm);
+    color: var(--ui-color-foreground-muted);
+  }
+
+  .studio-model-panel {
+    display: flex;
+    width: min(24rem, calc(100vw - 2rem));
+    max-height: min(32rem, calc(100vh - 9rem));
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .studio-model-popover,
+  .studio-export-popover {
+    padding: 0 !important;
+  }
+
+  .studio-model-panel-header {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: var(--ui-control-gap-sm);
+    padding: var(--ui-control-padding-x-md) var(--ui-control-padding-x-md) var(--ui-control-gap-sm);
+    border-bottom: 1px solid var(--ui-color-border);
+  }
+
+  .studio-model-search {
+    display: flex;
+    min-height: var(--ui-control-height-md);
+    align-items: center;
+    gap: var(--ui-control-gap-sm);
+    padding: 0 var(--ui-control-padding-x-md);
+    border: 1px solid var(--ui-color-input);
+    border-radius: var(--ui-radius);
+    background: var(--ui-color-surface);
+    color: var(--ui-color-foreground-muted);
+  }
+
+  .studio-model-search:focus-within {
+    border-color: var(--ui-color-ring);
+    box-shadow: 0 0 0 var(--ui-focus-ring-width)
+      color-mix(in oklab, var(--ui-color-ring) 25%, transparent);
+  }
+
+  .studio-model-search > svg {
+    flex-shrink: 0;
+    width: var(--ui-control-icon-size-md);
+    height: var(--ui-control-icon-size-md);
+  }
+
+  .studio-model-search input {
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--ui-color-foreground);
+    font-size: var(--ui-control-font-size-md);
+    line-height: var(--ui-control-line-height-md);
+    outline: none;
+    appearance: none;
+  }
+
+  .studio-model-search input::placeholder {
+    color: var(--ui-color-foreground-subtle);
+  }
+
+  .studio-model-summary {
+    margin: 0;
+    padding: 0 var(--ui-control-gap-xs);
+    color: var(--ui-color-foreground-muted);
+    font-size: var(--ui-control-font-size-xs);
+    line-height: var(--ui-control-line-height-xs);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .studio-model-list {
+    min-height: 0;
+    flex: 1 1 auto;
+    padding: var(--ui-control-gap-xs) var(--ui-control-gap-xs) var(--ui-control-gap-sm);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .studio-model-state {
+    display: flex;
+    min-height: 8rem;
+    align-items: center;
+    justify-content: center;
+    padding: var(--ui-control-padding-x-lg);
+    color: var(--ui-color-foreground-muted);
+    font-size: var(--ui-control-font-size-sm);
+    line-height: var(--ui-control-line-height-sm);
+    text-align: center;
+  }
+
+  .studio-model-group + .studio-model-group {
+    margin-top: var(--ui-control-gap-xs);
+  }
+
+  .studio-model-group-trigger,
+  .studio-model-option {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    align-items: center;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .studio-model-group-trigger {
+    min-height: var(--ui-control-height-lg);
+    gap: var(--ui-control-gap-sm);
+    padding: 0 var(--ui-control-padding-x-md);
+    border-radius: var(--ui-radius-sm);
+    color: var(--ui-color-foreground);
+    font-size: var(--ui-control-font-size-md);
+    line-height: var(--ui-control-line-height-md);
+    font-weight: 600;
+  }
+
+  .studio-model-group-trigger:hover {
+    background: var(--ui-color-surface-hover);
+  }
+
+  .studio-model-group-trigger:active {
+    background: var(--ui-color-surface-pressed);
+  }
+
+  .studio-model-group-trigger:focus-visible,
+  .studio-model-option:focus-visible {
+    outline: var(--ui-focus-ring-width) solid var(--ui-color-ring);
+    outline-offset: calc(-1 * var(--ui-focus-ring-width));
+  }
+
+  .studio-model-chevron {
+    flex-shrink: 0;
+    width: var(--ui-control-icon-size-sm);
+    height: var(--ui-control-icon-size-sm);
+    color: var(--ui-color-foreground-subtle);
+  }
+
+  .studio-model-group-label {
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .studio-model-group-count {
+    flex-shrink: 0;
+    color: var(--ui-color-foreground-muted);
+    font-size: var(--ui-control-font-size-sm);
+    line-height: var(--ui-control-line-height-sm);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .studio-model-option {
+    min-height: var(--ui-control-height-lg);
+    justify-content: space-between;
+    gap: var(--ui-control-gap-lg);
+    padding: 0 var(--ui-control-padding-x-md) 0
+      calc(var(--ui-control-padding-x-md) + var(--ui-control-gap-sm));
+    border-left: var(--ui-focus-ring-width) solid transparent;
+    border-radius: 0 var(--ui-radius-sm) var(--ui-radius-sm) 0;
+    color: var(--ui-color-foreground-secondary);
+    font-size: var(--ui-control-font-size-md);
+    line-height: var(--ui-control-line-height-md);
+  }
+
+  .studio-model-option:hover {
+    background: var(--ui-color-surface-hover);
+    color: var(--ui-color-foreground);
+  }
+
+  .studio-model-option:active {
+    background: var(--ui-color-surface-pressed);
+  }
+
+  .studio-model-option.selected {
+    border-left-color: var(--ui-color-primary);
+    background: var(--ui-color-surface-selected);
+    color: var(--ui-color-foreground);
+    font-weight: 500;
+  }
+
+  .studio-model-option-kind {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .studio-model-option-version {
+    flex-shrink: 0;
+    color: var(--ui-color-foreground-muted);
+    font-family: var(--ui-font-mono);
+    font-size: var(--ui-control-font-size-xs);
+    line-height: var(--ui-control-line-height-xs);
   }
 
   .studio-export-history-body {
@@ -77,7 +364,7 @@
 
   .studio-workspace {
     display: flex;
-    height: 100%;
+    flex: 1 1 auto;
     min-height: 0;
   }
 
@@ -85,7 +372,9 @@
     display: flex;
     flex: 1;
     min-width: 0;
+    min-height: 0;
     flex-direction: column;
+    overflow-y: auto;
   }
 
   .studio-workspace.has-editor .studio-records {
@@ -181,6 +470,12 @@
     white-space: nowrap;
   }
 
+  .studio-preset-trigger > .btn-content {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+  }
+
   .studio-query-trigger-content,
   .studio-preset-trigger-content {
     display: inline-flex;
@@ -220,7 +515,7 @@
 
   .studio-query-panel {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
     align-items: start;
     gap: var(--ui-control-gap-lg) var(--ui-control-padding-x-lg);
     padding: var(--ui-control-padding-x-lg);
@@ -280,7 +575,7 @@
 
   .studio-query-panel-actions {
     display: flex;
-    grid-column: 1 / -1;
+    grid-column: 5 / -1;
     justify-content: flex-end;
     gap: var(--ui-control-gap-lg);
   }
@@ -610,7 +905,7 @@
     --jse-selection-background-inactive-color: var(--ui-color-surface-selected);
     --jse-active-line-background-color: var(--ui-color-surface-subtle);
     --jse-edit-outline: var(--ui-focus-ring-width) solid var(--ui-color-ring);
-    --jse-tag-background: var(--ui-color-surface-muted);
+    --jse-tag-background: color-mix(in oklab, var(--ui-color-foreground) 20%, transparent);
     --jse-tag-color: var(--ui-color-foreground-secondary);
     --jse-context-menu-background: var(--ui-color-surface-elevated);
     --jse-context-menu-background-highlight: var(--ui-color-surface-hover);
@@ -1194,6 +1489,16 @@
   @container (max-width: 900px) {
     .studio-workspace.has-editor .studio-records {
       display: none;
+    }
+  }
+
+  @container (max-width: 720px) {
+    .studio-query-panel {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .studio-query-panel-actions {
+      grid-column: 1 / -1;
     }
   }
 

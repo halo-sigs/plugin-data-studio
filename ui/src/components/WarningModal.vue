@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { VButton, VModal } from '@halo-dev/components';
+import { VButton, VModal, VSpace } from '@halo-dev/components';
 import { useLocalStorage } from '@vueuse/core';
 import { onMounted, ref } from 'vue';
 

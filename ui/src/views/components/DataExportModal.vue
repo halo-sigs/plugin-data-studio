@@ -437,7 +437,7 @@ async function create() {
             v-model:open="fieldPickerOpen"
             placement="bottom-start"
             :arrow="false"
-            content-class="p-0! data-studio-scope"
+            content-class="studio-export-popover data-studio-scope"
             @open-auto-focus.prevent="focusFieldSearch"
           >
             <template #default="{ open }">
