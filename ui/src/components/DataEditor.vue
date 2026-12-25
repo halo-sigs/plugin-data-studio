@@ -2,20 +2,30 @@
 import type { Scheme, Unstructured } from '@/types';
 import { isJsonEqual, isJsonObject } from '@/utils/json';
 import { createResourceTemplate } from '@/utils/resource';
-import { VButton } from '@halo-dev/components';
+import {
+  VButton,
+  VSegmentedControl,
+  type SegmentedControlOption,
+} from '@halo-dev/components';
 import { computed, resolveComponent, shallowRef, watch } from 'vue';
 import TablerBraces from '~icons/tabler/braces';
 import TablerCheck from '~icons/tabler/check';
 import TreeEditor from './TreeEditor.vue';
 
+type EditorMode = 'visual' | 'json';
+
 const props = defineProps<{ data?: Unstructured; scheme: Scheme }>();
 const CodeEditor = resolveComponent('VCodemirror');
 const schemaEditor = shallowRef<InstanceType<typeof TreeEditor>>();
-const mode = shallowRef<'visual' | 'json'>('json');
+const mode = shallowRef<EditorMode>('json');
 const ready = shallowRef(false);
 const schemaError = shallowRef('');
 const notice = shallowRef('');
 const errors = shallowRef<string[]>([]);
+const modeOptions = computed<SegmentedControlOption<EditorMode>[]>(() => [
+  { value: 'visual', label: '可视化', disabled: !ready.value || !!schemaError.value },
+  { value: 'json', label: 'JSON' },
+]);
 const initialValue = computed(() => props.data ?? createResourceTemplate(props.scheme));
 const text = shallowRef(JSON.stringify(initialValue.value, null, 2));
 const baseline = shallowRef(initialValue.value);
@@ -61,10 +71,12 @@ function flush() {
     text.value = JSON.stringify(schemaEditor.value?.getValue(), null, 2);
 }
 
-function switchMode(next: 'visual' | 'json') {
+function switchMode(next: string | number) {
+  if (next !== 'visual' && next !== 'json') return;
   if (next === mode.value) return;
   notice.value = '';
   if (next === 'visual') {
+    if (!ready.value || schemaError.value) return;
     if (parsed.value.error) {
       notice.value = '请先修复 JSON 语法错误，再切换到可视化。当前内容已保留。';
       return;
@@ -117,27 +129,13 @@ defineExpose({ getData, dirty, flush });
 <template>
   <div class="studio-editor">
     <div class="studio-editor-toolbar">
-      <div class="studio-editor-modes" role="tablist" aria-label="编辑模式">
-        <button
-          type="button"
-          role="tab"
-          :aria-selected="mode === 'visual'"
-          :disabled="!ready || !!schemaError"
-          :class="{ active: mode === 'visual' }"
-          @click="switchMode('visual')"
-        >
-          可视化
-        </button>
-        <button
-          type="button"
-          role="tab"
-          :aria-selected="mode === 'json'"
-          :class="{ active: mode === 'json' }"
-          @click="switchMode('json')"
-        >
-          JSON
-        </button>
-      </div>
+      <VSegmentedControl
+        :model-value="mode"
+        :options="modeOptions"
+        size="sm"
+        aria-label="编辑模式"
+        @update:model-value="switchMode"
+      />
       <VButton
         v-if="mode === 'json'"
         size="sm"
@@ -171,8 +169,8 @@ defineExpose({ getData, dirty, flush });
       />
     </div>
     <div class="studio-editor-status" :class="{ invalid: !!parsed.error }" role="status">
-      <span class=":uno: min-w-0 flex items-center gap-2">
-        <TablerCheck v-if="!parsed.error" class=":uno: shrink-0 text-green-600" />
+      <span class=":uno: flex gap-2 min-w-0 items-center">
+        <TablerCheck v-if="!parsed.error" class=":uno: text-success-strong shrink-0" />
         {{ parsed.error || (mode === 'json' ? 'JSON 语法有效' : '可视化编辑') }}
       </span>
       <span class=":uno: shrink-0">{{ statusLabel }}</span>

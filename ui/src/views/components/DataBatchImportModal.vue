@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { Scheme } from '@/types';
-import { buildBaseApiUrl } from '@/utils/api';
+import { apiErrorMessage, buildBaseApiUrl } from '@/utils/api';
 import { axiosInstance } from '@halo-dev/api-client';
 import { Toast, VButton, VModal, VSpace } from '@halo-dev/components';
 import { useQueryClient } from '@tanstack/vue-query';
@@ -19,7 +19,6 @@ const emit = defineEmits<{
 
 const queryClient = useQueryClient();
 const modal = ref<InstanceType<typeof VModal> | null>(null);
-const fileInput = ref<HTMLInputElement | null>(null);
 const isSubmitting = ref(false);
 const selectedFiles = ref<File[]>([]);
 const importResults = ref<Array<{ name: string; status: 'success' | 'error'; message?: string }>>(
@@ -58,15 +57,15 @@ const handleBatchImport = async () => {
               name: item.metadata?.name || file.name,
               status: 'success',
             });
-          } catch (error: any) {
+          } catch (error) {
             importResults.value.push({
               name: item.metadata?.name || file.name,
               status: 'error',
-              message: error.response?.data?.message || '导入失败',
+              message: apiErrorMessage(error, '导入失败'),
             });
           }
         }
-      } catch (error) {
+      } catch {
         importResults.value.push({
           name: file.name,
           status: 'error',
@@ -89,67 +88,60 @@ const handleBatchImport = async () => {
     isSubmitting.value = false;
   }
 };
-
-const resetForm = () => {
-  selectedFiles.value = [];
-  importResults.value = [];
-  if (fileInput.value) {
-    fileInput.value.value = '';
-  }
-};
 </script>
 
 <template>
-  <VModal ref="modal" title="批量导入数据" @close="emit('close')">
-    <div class=":uno: p-4">
-      <div class=":uno: mb-4">
-        <input
-          ref="fileInput"
-          type="file"
-          multiple
-          accept=".json"
-          class=":uno: file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100 block w-full text-sm text-gray-500 file:mr-4 file:border-0 file:rounded-full file:px-4 file:py-2 file:text-sm file:font-semibold"
-          @change="handleFileSelect"
-        />
-        <p class=":uno: mt-2 text-sm text-gray-500">
+  <VModal
+    ref="modal"
+    title="批量导入数据"
+    mount-to-body
+    :body-class="['data-studio-scope']"
+    @close="emit('close')"
+  >
+    <div class="studio-modal-body">
+      <div class="studio-file-section">
+        <div class="studio-file-field">
+          <input type="file" multiple accept=".json" @change="handleFileSelect" />
+        </div>
+        <p class="studio-file-hint">
           支持选择多个 JSON 文件，或包含多条数据的单个 JSON 文件
         </p>
       </div>
 
-      <div v-if="importResults.length > 0" class=":uno: mt-4">
-        <h3 class=":uno: mb-2 text-sm font-medium">导入结果：</h3>
-        <div class=":uno: max-h-60 overflow-y-auto">
+      <div v-if="importResults.length > 0" class="studio-result-section">
+        <h3 class="studio-result-title">导入结果：</h3>
+        <div class="studio-result-list">
           <div
             v-for="(result, index) in importResults"
             :key="index"
-            class=":uno: mb-1 rounded p-2 text-sm"
-            :class="{
-              ':uno: bg-gray-50 text-gray-700': result.status === 'success',
-              ':uno: bg-red-50 text-red-700': result.status === 'error',
-            }"
+            class="studio-result-row"
+            :class="result.status"
           >
-            <div class=":uno: flex items-center justify-between">
+            <div class="studio-result-row-header">
               <span>{{ result.name }}</span>
               <span>{{ result.status === 'success' ? '成功' : '失败' }}</span>
             </div>
-            <div v-if="result.message" class=":uno: mt-1 text-xs">{{ result.message }}</div>
+            <div v-if="result.message" class="studio-result-message">{{ result.message }}</div>
           </div>
         </div>
       </div>
     </div>
 
     <template #footer>
-      <VSpace>
-        <VButton
-          type="secondary"
-          :loading="isSubmitting"
-          :disabled="selectedFiles.length === 0"
-          @click="handleBatchImport"
-        >
-          开始导入
-        </VButton>
-        <VButton @click="modal?.close()">关闭</VButton>
-      </VSpace>
+      <div class="studio-modal-footer">
+        <VSpace wrap>
+          <VButton
+            color="neutral"
+            variant="solid"
+            :loading="isSubmitting"
+            :disabled="selectedFiles.length === 0"
+            @click="handleBatchImport"
+          >
+            开始导入
+          </VButton>
+          <VButton @click="modal?.close()">关闭</VButton>
+        </VSpace>
+      </div>
     </template>
   </VModal>
 </template>

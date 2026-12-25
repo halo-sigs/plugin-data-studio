@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { Scheme } from '@/types';
-import { buildBaseApiUrl } from '@/utils/api';
+import { apiErrorMessage, buildBaseApiUrl } from '@/utils/api';
 import { axiosInstance } from '@halo-dev/api-client';
 import { Toast, VButton, VModal, VSpace } from '@halo-dev/components';
 import { useQueryClient } from '@tanstack/vue-query';
@@ -43,11 +43,11 @@ const handleBatchDelete = async () => {
           name: name,
           status: 'success',
         });
-      } catch (error: any) {
+      } catch (error) {
         deleteResults.value.push({
           name: name,
           status: 'error',
-          message: error.response?.data?.message || '删除失败',
+          message: apiErrorMessage(error, '删除失败'),
         });
       }
     }
@@ -70,41 +70,46 @@ const handleBatchDelete = async () => {
 </script>
 
 <template>
-  <VModal ref="modal" title="批量删除数据" @close="emit('close')">
-    <div class=":uno: p-4">
-      <div class=":uno: mb-4">
-        <p class=":uno: text-sm text-gray-600">
-          确定要删除选中的 {{ selectedItems.size }} 条数据吗？此操作不可恢复。
-        </p>
-      </div>
+  <VModal
+    ref="modal"
+    title="批量删除数据"
+    mount-to-body
+    :body-class="['data-studio-scope']"
+    @close="emit('close')"
+  >
+    <div class="studio-modal-body">
+      <p class="studio-modal-description">
+        确定要删除选中的 {{ selectedItems.size }} 条数据吗？此操作不可恢复。
+      </p>
 
-      <div v-if="deleteResults.length > 0" class=":uno: mt-4">
-        <h3 class=":uno: text-sm font-medium mb-2">删除结果：</h3>
-        <div class=":uno: max-h-60 overflow-y-auto">
+      <div v-if="deleteResults.length > 0" class="studio-result-section">
+        <h3 class="studio-result-title">删除结果：</h3>
+        <div class="studio-result-list">
           <div
             v-for="(result, index) in deleteResults"
             :key="index"
-            class=":uno: text-sm p-2 mb-1 rounded"
-            :class="{
-              ':uno: bg-gray-50 text-gray-700': result.status === 'success',
-              ':uno: bg-red-50 text-red-700': result.status === 'error',
-            }"
+            class="studio-result-row"
+            :class="result.status"
           >
-            <div class=":uno: flex items-center justify-between">
+            <div class="studio-result-row-header">
               <span>{{ result.name }}</span>
               <span>{{ result.status === 'success' ? '成功' : '失败' }}</span>
             </div>
-            <div v-if="result.message" class=":uno: text-xs mt-1">{{ result.message }}</div>
+            <div v-if="result.message" class="studio-result-message">{{ result.message }}</div>
           </div>
         </div>
       </div>
     </div>
 
     <template #footer>
-      <VSpace>
-        <VButton type="danger" :loading="isDeleting" @click="handleBatchDelete"> 确认删除 </VButton>
-        <VButton @click="modal?.close()">取消</VButton>
-      </VSpace>
+      <div class="studio-modal-footer">
+        <VSpace wrap>
+          <VButton color="danger" :loading="isDeleting" @click="handleBatchDelete">
+            确认删除
+          </VButton>
+          <VButton @click="modal?.close()">取消</VButton>
+        </VSpace>
+      </div>
     </template>
   </VModal>
 </template>

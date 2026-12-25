@@ -53,7 +53,7 @@ async function editor(data: Unstructured | null = structuredClone(resource)) {
   wrappers.push(wrapper);
   await flushPromises();
   await vi.waitFor(() =>
-    expect(wrapper.get('[role="tab"]').attributes('disabled')).toBeUndefined()
+    expect(wrapper.get('[role="radio"]').attributes('disabled')).toBeUndefined()
   );
   return wrapper;
 }
@@ -87,8 +87,8 @@ describe('DataEditor draft preservation', () => {
     expect(wrapper.vm.getData()?.spec).toEqual({ text: '', count: 0, enabled: false });
     expect(wrapper.vm.dirty).toBe(false);
     expect(wrapper.text()).toContain('尚未创建');
-    await wrapper.get('[role="tab"]').trigger('click');
-    expect(wrapper.get('[role="tab"]').attributes('aria-selected')).toBe('true');
+    await wrapper.get('[role="radio"]').trigger('click');
+    expect(wrapper.get('[role="radio"]').attributes('aria-checked')).toBe('true');
     await editTreeValue(wrapper, '/metadata/name', 'created');
     expect(wrapper.vm.getData()?.metadata.name).toBe('created');
     expect(wrapper.vm.dirty).toBe(true);
@@ -97,7 +97,7 @@ describe('DataEditor draft preservation', () => {
   it('preserves incomplete JSON when switching modes or attempting to save', async () => {
     const wrapper = await editor();
     await wrapper.get<HTMLTextAreaElement>('textarea[aria-label="JSON"]').setValue('{ "spec":');
-    await wrapper.get('[role="tab"]').trigger('click');
+    await wrapper.get('[role="radio"]').trigger('click');
     expect(wrapper.get<HTMLTextAreaElement>('textarea[aria-label="JSON"]').element.value).toBe(
       '{ "spec":'
     );
@@ -120,10 +120,10 @@ describe('DataEditor draft preservation', () => {
 
   it('round trips false, zero and empty strings through the actual tree renderer', async () => {
     const wrapper = await editor();
-    await wrapper.get('[role="tab"]').trigger('click');
-    expect(wrapper.get('[role="tab"]').attributes('aria-selected')).toBe('true');
+    await wrapper.get('[role="radio"]').trigger('click');
+    expect(wrapper.get('[role="radio"]').attributes('aria-checked')).toBe('true');
     expect(wrapper.vm.getData()).toEqual(resource);
-    await wrapper.findAll('[role="tab"]')[1]!.trigger('click');
+    await wrapper.findAll('[role="radio"]')[1]!.trigger('click');
     expect(
       JSON.parse(wrapper.get<HTMLTextAreaElement>('textarea[aria-label="JSON"]').element.value)
     ).toEqual(resource);
@@ -132,10 +132,10 @@ describe('DataEditor draft preservation', () => {
 
   it('flushes the last inline edit before saving or switching to JSON', async () => {
     const wrapper = await editor();
-    await wrapper.get('[role="tab"]').trigger('click');
+    await wrapper.get('[role="radio"]').trigger('click');
     await editTreeValue(wrapper, '/spec/text', 'changed');
     expect(wrapper.vm.getData()?.spec).toEqual({ text: 'changed', count: 0, enabled: false });
-    await wrapper.findAll('[role="tab"]')[1]!.trigger('click');
+    await wrapper.findAll('[role="radio"]')[1]!.trigger('click');
     expect(
       JSON.parse(wrapper.get<HTMLTextAreaElement>('textarea[aria-label="JSON"]').element.value).spec
         .text
@@ -145,7 +145,7 @@ describe('DataEditor draft preservation', () => {
   it('never discards unknown fields or coerces null just to enter visual mode', async () => {
     const value = { ...resource, extra: { arbitrary: [null, false, 0, ''] } };
     const wrapper = await editor(value);
-    await wrapper.get('[role="tab"]').trigger('click');
+    await wrapper.get('[role="radio"]').trigger('click');
     await wrapper.get('.jse-expand-all').trigger('click');
     await flushPromises();
     await wrapper
@@ -154,7 +154,7 @@ describe('DataEditor draft preservation', () => {
     expect(wrapper.vm.getData()?.extra).toEqual({ arbitrary: [null, true, 0, ''] });
     await wrapper.get('.jse-undo').trigger('click');
     await flushPromises();
-    await wrapper.findAll('[role="tab"]')[1]!.trigger('click');
+    await wrapper.findAll('[role="radio"]')[1]!.trigger('click');
     expect(wrapper.vm.getData()).toEqual(value);
     expect(wrapper.vm.dirty).toBe(false);
   });

@@ -2,7 +2,7 @@
 import type { Scheme, Unstructured } from '@/types';
 import { buildBaseApiUrl } from '@/utils/api';
 import { axiosInstance } from '@halo-dev/api-client';
-import { Toast, VButton, VLoading, VModal, VSpace } from '@halo-dev/components';
+import { Toast, VBadge, VButton, VLoading, VModal, VSpace } from '@halo-dev/components';
 import { useQueryClient } from '@tanstack/vue-query';
 import { isAxiosError } from 'axios';
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, shallowRef, watch } from 'vue';
@@ -110,21 +110,27 @@ defineExpose({ confirmLeave });
     @keydown.meta.s.capture.prevent="save"
   >
     <div class="studio-detail-header">
-      <div class=":uno: min-w-0 flex items-center gap-3">
-        <h2 class=":uno: min-w-0 break-words text-base text-gray-900 font-semibold">
+      <div class=":uno: flex gap-3 min-w-0 items-center">
+        <h2 class=":uno: text-base text-foreground font-semibold min-w-0 break-words">
           {{ source?.metadata.name || '新增数据' }}
         </h2>
-        <span
+        <VBadge
           v-if="dirty"
-          class=":uno: shrink-0 rounded bg-gray-100 px-2 py-1 text-xs text-gray-500"
-          >未保存</span
+          class="studio-update-badge"
+          color="warning"
+          variant="soft"
+          size="sm"
+          label="未保存"
         >
+          <template #content>未保存</template>
+        </VBadge>
       </div>
       <VSpace class=":uno: shrink-0">
         <VButton size="sm" :disabled="isSubmitting" @click="close">返回列表</VButton>
         <VButton
           size="sm"
-          type="secondary"
+          color="neutral"
+          variant="solid"
           :loading="isSubmitting"
           :disabled="isSubmitting"
           @click="save"
@@ -139,17 +145,27 @@ defineExpose({ confirmLeave });
     v-if="leaveDialogVisible"
     title="有尚未保存的更改"
     :width="480"
+    mount-to-body
+    :body-class="['data-studio-scope']"
     :layer-closable="false"
     @close="resolveNavigation(false)"
   >
-    <p class=":uno: text-sm text-gray-600">离开当前记录前，是否保存更改？</p>
+    <p class=":uno: text-sm text-foreground-secondary">离开当前记录前，是否保存更改？</p>
     <template #footer>
-      <div class=":uno: flex flex-wrap justify-end gap-2">
-        <VButton :disabled="isSubmitting" @click="resolveNavigation(false)">继续编辑</VButton>
-        <VButton :disabled="isSubmitting" type="danger" @click="resolveNavigation(true)"
-          >放弃修改</VButton
-        >
-        <VButton type="secondary" :loading="isSubmitting" @click="saveAndLeave">保存并离开</VButton>
+      <div class="studio-modal-footer">
+        <VSpace wrap>
+          <VButton :disabled="isSubmitting" @click="resolveNavigation(false)">继续编辑</VButton>
+          <VButton :disabled="isSubmitting" color="danger" @click="resolveNavigation(true)"
+            >放弃修改</VButton
+          >
+          <VButton
+            color="neutral"
+            variant="solid"
+            :loading="isSubmitting"
+            @click="saveAndLeave"
+            >保存并离开</VButton
+          >
+        </VSpace>
       </div>
     </template>
   </VModal>

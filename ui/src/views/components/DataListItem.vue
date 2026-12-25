@@ -54,7 +54,7 @@ function handleDelete() {
         Toast.success('删除成功');
 
         queryClient.invalidateQueries({ queryKey: ['plugin-data-studio:data'] });
-      } catch (error) {
+      } catch {
         Toast.error('删除失败');
       }
     },
@@ -92,7 +92,7 @@ function handleDelete() {
       />
       <VEntityField v-if="data.metadata.deletionTimestamp">
         <template #description>
-          <VStatusDot v-tooltip="'删除中'" state="warning" animate />
+          <VStatusDot color="warning" animate label="删除中" />
         </template>
       </VEntityField>
     </template>

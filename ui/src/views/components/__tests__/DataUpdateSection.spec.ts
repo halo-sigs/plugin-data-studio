@@ -75,13 +75,13 @@ async function editor() {
   wrappers.push(wrapper);
   await flushPromises();
   await vi.waitFor(() =>
-    expect(wrapper.get('[role="tab"]').attributes('disabled')).toBeUndefined()
+    expect(wrapper.get('[role="radio"]').attributes('disabled')).toBeUndefined()
   );
   return wrapper;
 }
 
 async function activeTreeEdit(wrapper: Awaited<ReturnType<typeof editor>>) {
-  await wrapper.get('[role="tab"]').trigger('click');
+  await wrapper.get('[role="radio"]').trigger('click');
   await wrapper.get('.jse-expand-all').trigger('click');
   await flushPromises();
   const node = wrapper.get('[data-path="%2Fspec%2Ftext"]');
