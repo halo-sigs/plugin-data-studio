@@ -59,8 +59,8 @@ vi.mock('@halo-dev/components', async (importOriginal) => {
         '<button type="button" class="next-page" @click="$emit(\'update:page\', page + 1)">{{ page }} / {{ total }}</button>',
     }),
     VStatusDot: defineComponent({
-      props: ['state', 'animate', 'text'],
-      template: '<span class="status" :data-state="state">{{ text }}</span>',
+      props: ['color', 'animate', 'text', 'label'],
+      template: '<span class="status" :data-color="color">{{ text }}</span>',
     }),
   };
 });
@@ -127,7 +127,8 @@ describe('ExportHistoryModal', () => {
     expect(wrapper.text()).toContain('磁盘空间不足');
     expect(wrapper.text()).toContain('导出中');
     expect(wrapper.text()).toContain('失败');
-    expect(wrapper.find('.status[data-state="warning"]').exists()).toBe(true);
+    expect(wrapper.find('.status[data-color="warning"]').exists()).toBe(true);
+    expect(wrapper.find('.status[data-color="danger"]').exists()).toBe(true);
   });
 
   it('opens the download URL only for finished jobs', async () => {

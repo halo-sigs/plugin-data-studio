@@ -13,21 +13,21 @@
     "type-check": "vue-tsc --build"
   },
   "dependencies": {
-    "@halo-dev/api-client": "^2.27.0",
-    "@halo-dev/components": "^2.27.0",
-    "@halo-dev/ui-shared": "^2.27.0",
+    "@halo-dev/api-client": "^2.28.0",
+    "@halo-dev/components": "^2.28.0",
+    "@halo-dev/ui-shared": "^2.28.0",
     "@internationalized/date": "^3.12.4",
     "@tanstack/vue-query": "4.37.1",
     "@vueuse/core": "^10.11.1",
     "@vueuse/router": "^10.11.1",
     "axios": "^1.19.0",
-    "reka-ui": "^2.11.0",
     "vanilla-jsoneditor": "^3.13.0",
     "vue": "^3.5.40",
-    "vue-router": "~5.1.0"
+    "vue-router": "~5.6.1"
   },
   "devDependencies": {
-    "@halo-dev/ui-plugin-bundler-kit": "^2.27.0",
+    "@halo-dev/design-tokens": "^2.28.0",
+    "@halo-dev/ui-plugin-bundler-kit": "^2.28.0",
     "@iconify-json/tabler": "^1.2.33",
     "@tsconfig/node24": "^24.0.4",
     "@types/jsdom": "^28.0.3",

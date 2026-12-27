@@ -18,7 +18,15 @@ import {
 import { formatDateRange } from '@/utils/date-range';
 import { exportFieldPaths, normalizeExportConfig } from '@/utils/export';
 import { axiosInstance } from '@halo-dev/api-client';
-import { Toast, VButton, VDropdown, VDropdownItem, VModal, VSpace } from '@halo-dev/components';
+import {
+  Toast,
+  VButton,
+  VModal,
+  VPopover,
+  VSegmentedControl,
+  VSpace,
+  type SegmentedControlOption,
+} from '@halo-dev/components';
 import { useQuery } from '@tanstack/vue-query';
 import { computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import TablerArrowDown from '~icons/tabler/arrow-down';
@@ -63,6 +71,10 @@ function toDrafts(items: ExportColumn[]): ColumnDraft[] {
 }
 
 const format = ref<ExportFormat>('CSV');
+const formatOptions: SegmentedControlOption<ExportFormat>[] = [
+  { value: 'CSV', label: 'CSV' },
+  { value: 'JSON', label: 'JSON' },
+];
 const columns = ref<ColumnDraft[]>(
   toDrafts([
     { field: 'metadata.name', header: '名称' },
@@ -130,6 +142,7 @@ function removeTerm(key: 'fieldSelectors' | 'labelSelectors' | 'sorts', index: n
 
 const fieldPaths = computed(() => exportFieldPaths(props.scheme));
 const fieldSearch = shallowRef('');
+const fieldPickerOpen = ref(false);
 const fieldOptions = computed(() => {
   const used = new Set(columns.value.map((column) => column.field));
   const keyword = fieldSearch.value.trim().toLowerCase();
@@ -145,6 +158,7 @@ const customField = computed(() => {
 function addColumn(field: string) {
   columns.value.push(...toDrafts([{ field }]));
   fieldSearch.value = '';
+  fieldPickerOpen.value = false;
 }
 function addSearchedField() {
   const exact = fieldOptions.value.find((path) => path === fieldSearch.value.trim());
@@ -152,10 +166,13 @@ function addSearchedField() {
   if (field) addColumn(field);
 }
 const fieldSearchInput = useTemplateRef<HTMLInputElement>('fieldSearchInput');
-// The popper renders its content after `apply-show`, so focus on the next frame.
-function focusFieldSearch() {
-  requestAnimationFrame(() => fieldSearchInput.value?.focus());
+async function focusFieldSearch() {
+  await nextTick();
+  if (fieldPickerOpen.value) fieldSearchInput.value?.focus({ preventScroll: true });
 }
+watch(fieldPickerOpen, (open) => {
+  if (open) void focusFieldSearch();
+});
 function removeColumn(index: number) {
   columns.value.splice(index, 1);
 }
@@ -262,7 +279,13 @@ async function create() {
 </script>
 
 <template>
-  <VModal :title="`导出 ${scheme.groupVersionKind.kind}`" :width="640" @close="emit('close')">
+  <VModal
+    :title="`导出 ${scheme.groupVersionKind.kind}`"
+    :width="640"
+    mount-to-body
+    :body-class="['data-studio-scope']"
+    @close="emit('close')"
+  >
     <div class="studio-export-form">
       <div class="studio-export-row">
         <span class="studio-export-label">导出方案</span>
@@ -356,17 +379,13 @@ async function create() {
       </div>
 
       <div class="studio-export-row">
-        <span id="studio-export-format-label" class="studio-export-label">格式</span>
-        <div
-          class="studio-segmented"
-          role="radiogroup"
-          aria-labelledby="studio-export-format-label"
-        >
-          <label v-for="option in ['CSV', 'JSON'] as const" :key="option">
-            <input v-model="format" type="radio" name="studio-export-format" :value="option" />
-            <span>{{ option }}</span>
-          </label>
-        </div>
+        <span class="studio-export-label">格式</span>
+        <VSegmentedControl
+          v-model="format"
+          :options="formatOptions"
+          size="sm"
+          aria-label="导出格式"
+        />
       </div>
 
       <div v-if="format === 'CSV'" class="studio-export-row">
@@ -396,12 +415,14 @@ async function create() {
                 <TablerGripVertical aria-hidden="true" />
               </span>
               <code class="studio-export-field" :title="column.field">{{ column.field }}</code>
-              <input
-                v-model="column.header"
-                class="studio-export-input"
-                :placeholder="column.field"
-                :aria-label="`${column.field} 的表头`"
-              />
+              <div class="studio-export-input-wrap">
+                <input
+                  v-model="column.header"
+                  class="studio-export-input"
+                  :placeholder="column.field"
+                  :aria-label="`${column.field} 的表头`"
+                />
+              </div>
               <button
                 type="button"
                 class="studio-export-remove"
@@ -412,48 +433,75 @@ async function create() {
               </button>
             </li>
           </ol>
-          <VDropdown placement="bottom-start" no-auto-focus @apply-show="focusFieldSearch">
-            <VButton size="sm" class="studio-export-add">
-              <TablerPlus aria-hidden="true" />
-              <span>添加字段</span>
-            </VButton>
-            <template #popper>
+          <VPopover
+            v-model:open="fieldPickerOpen"
+            placement="bottom-start"
+            :arrow="false"
+            content-class="studio-export-popover data-studio-scope"
+            @open-auto-focus.prevent="focusFieldSearch"
+          >
+            <template #default="{ open }">
+              <VButton size="sm" class="studio-export-add" :aria-expanded="open">
+                <template #icon><TablerPlus aria-hidden="true" /></template>
+                添加字段
+              </VButton>
+            </template>
+            <template #content="{ close }">
               <div class="studio-export-picker">
-                <input
-                  v-model="fieldSearch"
-                  class="studio-export-input"
-                  placeholder="搜索或输入字段路径"
-                  aria-label="搜索字段"
-                  ref="fieldSearchInput"
-                  @keydown.enter.prevent="addSearchedField"
-                />
+                <div class="studio-export-input-wrap studio-export-search">
+                  <input
+                    v-model="fieldSearch"
+                    class="studio-export-input"
+                    placeholder="搜索或输入字段路径"
+                    aria-label="搜索字段"
+                    ref="fieldSearchInput"
+                    @keydown.enter.prevent="addSearchedField"
+                    @keydown.esc.stop.prevent="close()"
+                  />
+                </div>
                 <div class="studio-export-picker-list">
-                  <VDropdownItem v-for="path in fieldOptions" :key="path" @click="addColumn(path)">
+                  <button
+                    v-for="path in fieldOptions"
+                    :key="path"
+                    type="button"
+                    class="studio-export-option"
+                    @click="addColumn(path)"
+                  >
                     <code>{{ path }}</code>
-                  </VDropdownItem>
-                  <VDropdownItem v-if="customField" @click="addColumn(customField)">
+                  </button>
+                  <button
+                    v-if="customField"
+                    type="button"
+                    class="studio-export-option"
+                    @click="addColumn(customField)"
+                  >
                     添加 <code>{{ customField }}</code>
-                  </VDropdownItem>
+                  </button>
                   <p v-if="!customField && !fieldOptions.length" class="studio-preset-hint">
                     没有更多字段
                   </p>
                 </div>
               </div>
             </template>
-          </VDropdown>
+          </VPopover>
         </div>
       </div>
     </div>
 
     <template #footer>
-      <div class=":uno: w-full flex items-center justify-between gap-3">
-        <VSpace>
-          <VButton type="secondary" :loading="submitting" :disabled="!canSubmit" @click="create">{{
-            submitText
-          }}</VButton>
+      <div class="studio-modal-footer studio-modal-footer--split">
+        <VSpace wrap>
+          <VButton
+            color="neutral"
+            variant="solid"
+            :loading="submitting"
+            :disabled="!canSubmit"
+            @click="create"
+            >{{ submitText }}</VButton
+          >
           <VButton @click="emit('close')">取消</VButton>
         </VSpace>
-        <button type="button" class="studio-export-link" @click="emit('history')">导出记录</button>
+        <VButton variant="ghost" @click="emit('history')">导出记录</VButton>
       </div>
     </template>
   </VModal>

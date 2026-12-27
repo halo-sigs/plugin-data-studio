@@ -57,31 +57,37 @@ function apply() {
     @keydown.esc.stop="emit('close')"
   >
     <label>
-      <span>字段</span>
-      <textarea
-        v-model="fieldText"
-        rows="2"
-        spellcheck="false"
-        placeholder="spec.slug=hello&#10;metadata.name=post-1"
-      ></textarea>
+      <span class="studio-query-label">字段</span>
+      <div class="studio-query-input">
+        <textarea
+          v-model="fieldText"
+          rows="2"
+          spellcheck="false"
+          placeholder="spec.slug=hello&#10;metadata.name=post-1"
+        ></textarea>
+      </div>
     </label>
     <label>
-      <span>标签</span>
-      <textarea
-        v-model="labelText"
-        rows="2"
-        spellcheck="false"
-        placeholder="app=halo&#10;env!=test"
-      ></textarea>
+      <span class="studio-query-label">标签</span>
+      <div class="studio-query-input">
+        <textarea
+          v-model="labelText"
+          rows="2"
+          spellcheck="false"
+          placeholder="app=halo&#10;env!=test"
+        ></textarea>
+      </div>
     </label>
     <label>
-      <span>排序</span>
-      <textarea
-        v-model="sortText"
-        rows="2"
-        spellcheck="false"
-        placeholder="metadata.creationTimestamp,desc&#10;metadata.name"
-      ></textarea>
+      <span class="studio-query-label">排序</span>
+      <div class="studio-query-input">
+        <textarea
+          v-model="sortText"
+          rows="2"
+          spellcheck="false"
+          placeholder="metadata.creationTimestamp,desc&#10;metadata.name"
+        ></textarea>
+      </div>
     </label>
     <div class="studio-query-panel-row">
       <span>创建时间</span>
@@ -100,7 +106,13 @@ function apply() {
     </div>
     <div class="studio-query-panel-actions">
       <VButton size="sm" @click="emit('close')">收起</VButton>
-      <VButton size="sm" type="secondary" :disabled="!dirty" title="Ctrl / ⌘ + Enter" @click="apply"
+      <VButton
+        size="sm"
+        color="neutral"
+        variant="solid"
+        :disabled="!dirty"
+        title="Ctrl / ⌘ + Enter"
+        @click="apply"
         >应用</VButton
       >
     </div>

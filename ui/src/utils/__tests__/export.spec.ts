@@ -4,6 +4,7 @@ import {
   exportDownloadUrl,
   exportFieldPaths,
   exportJobDescription,
+  exportJobStatusColor,
   exportJobStatusLabel,
   isExportJobActive,
 } from '../export';
@@ -110,6 +111,15 @@ describe('export job presentation', () => {
     );
     expect(exportJobStatusLabel(job({ phase: 'EXPIRED' }))).toBe('已过期');
     expect(isExportJobActive(job({ phase: 'FAILED' }))).toBe(false);
+  });
+
+  it('maps job phases to semantic status colors', () => {
+    expect(exportJobStatusColor(job())).toBe('neutral');
+    expect(exportJobStatusColor(job({ phase: 'PENDING' }))).toBe('neutral');
+    expect(exportJobStatusColor(job({ phase: 'RUNNING' }))).toBe('warning');
+    expect(exportJobStatusColor(job({ phase: 'SUCCEEDED' }))).toBe('success');
+    expect(exportJobStatusColor(job({ phase: 'FAILED' }))).toBe('danger');
+    expect(exportJobStatusColor(job({ phase: 'EXPIRED' }))).toBe('neutral');
   });
 
   it('builds an encoded download URL', () => {
