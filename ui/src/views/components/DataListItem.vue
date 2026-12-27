@@ -14,20 +14,35 @@ import {
 } from '@halo-dev/components';
 import { utils } from '@halo-dev/ui-shared';
 import { useQueryClient } from '@tanstack/vue-query';
+import { useClipboard } from '@vueuse/core';
 import { computed } from 'vue';
+import TablerCheck from '~icons/tabler/check';
+import TablerCopy from '~icons/tabler/copy';
 
 const queryClient = useQueryClient();
-const emit = defineEmits<{ select: [] }>();
+const emit = defineEmits<{ select: []; deleted: [name: string] }>();
 
 const props = withDefaults(
   defineProps<{
     data: Unstructured;
     scheme: Scheme;
     selectedData?: Unstructured;
+    compact?: boolean;
   }>(),
-  { selectedData: undefined }
+  { selectedData: undefined, compact: false }
 );
 const summary = computed(() => summarizeResource(props.data));
+const createdAt = computed(() =>
+  props.data.metadata.creationTimestamp ? utils.date.format(props.data.metadata.creationTimestamp) : ''
+);
+const isSelected = computed(() => props.data.metadata.name === props.selectedData?.metadata.name);
+
+const { copy, copied } = useClipboard({ copiedDuring: 1500 });
+
+async function handleCopyName() {
+  await copy(props.data.metadata.name);
+  Toast.success('已复制名称');
+}
 
 function handleExport() {
   const blob = new Blob([JSON.stringify(props.data, null, 2)], {
@@ -42,18 +57,19 @@ function handleExport() {
 }
 
 function handleDelete() {
+  const name = props.data.metadata.name;
   Dialog.warning({
     title: '删除数据',
-    description: '请确认是否删除该数据，删除后无法恢复',
+    description: `请确认是否删除「${name}」，删除后无法恢复。`,
     confirmType: 'danger',
     async onConfirm() {
       try {
         await axiosInstance.delete(
-          `${buildBaseApiUrl(props.scheme)}/${encodeURIComponent(props.data.metadata.name)}`
+          `${buildBaseApiUrl(props.scheme)}/${encodeURIComponent(name)}`
         );
         Toast.success('删除成功');
-
-        queryClient.invalidateQueries({ queryKey: ['plugin-data-studio:data'] });
+        emit('deleted', name);
+        void queryClient.invalidateQueries({ queryKey: ['plugin-data-studio:data'] });
       } catch {
         Toast.error('删除失败');
       }
@@ -64,31 +80,52 @@ function handleDelete() {
 
 <template>
   <VEntity
-    class=":uno: cursor-pointer"
-    role="button"
-    tabindex="0"
-    :aria-label="`编辑 ${data.metadata.name}`"
+    class="studio-record-item"
+    :class="{ 'is-active': isSelected }"
+    :is-selected="isSelected"
     @click="emit('select')"
-    @keydown.enter.self="emit('select')"
-    @keydown.space.self.prevent="emit('select')"
-    :is-selected="data.metadata.name === selectedData?.metadata.name"
   >
     <template #checkbox>
       <slot name="checkbox" />
     </template>
     <template #start>
-      <VEntityField :title="data.metadata.name">
+      <VEntityField>
+        <template #title>
+          <div class="studio-record-title-wrap">
+            <button
+              type="button"
+              class="studio-record-name-btn"
+              :data-record-name="data.metadata.name"
+              :aria-current="isSelected ? 'true' : undefined"
+              @click.stop="emit('select')"
+            >
+              {{ data.metadata.name }}
+            </button>
+            <button
+              type="button"
+              class="studio-record-copy-btn"
+              :aria-label="`复制 ${data.metadata.name}`"
+              title="复制名称"
+              @click.stop="handleCopyName"
+            >
+              <TablerCheck v-if="copied" class="is-copied" aria-hidden="true" />
+              <TablerCopy v-else aria-hidden="true" />
+            </button>
+          </div>
+        </template>
         <template #description>
           <div class=":uno: min-w-0 w-full">
             <span v-if="summary" class="studio-record-summary" :title="summary">{{ summary }}</span>
+            <span v-if="createdAt" class="studio-record-date-inline">{{ createdAt }}</span>
           </div>
         </template>
       </VEntityField>
     </template>
     <template #end>
       <VEntityField
-        v-if="!selectedData"
-        :description="utils.date.format(data.metadata.creationTimestamp)"
+        v-if="!compact && createdAt"
+        class="studio-record-date-col"
+        :description="createdAt"
       />
       <VEntityField v-if="data.metadata.deletionTimestamp">
         <template #description>
@@ -97,8 +134,9 @@ function handleDelete() {
       </VEntityField>
     </template>
     <template #dropdownItems>
-      <VDropdownItem @click.stop="handleExport()">导出</VDropdownItem>
-      <VDropdownDivider></VDropdownDivider>
+      <VDropdownItem @click.stop="handleCopyName()">复制名称</VDropdownItem>
+      <VDropdownItem @click.stop="handleExport()">导出 JSON</VDropdownItem>
+      <VDropdownDivider />
       <VDropdownItem type="danger" @click.stop="handleDelete()">删除</VDropdownItem>
     </template>
   </VEntity>

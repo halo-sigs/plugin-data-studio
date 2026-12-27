@@ -3,13 +3,17 @@ import type { Scheme, Unstructured } from '@/types';
 import { isJsonEqual, isJsonObject } from '@/utils/json';
 import { createResourceTemplate } from '@/utils/resource';
 import {
+  Toast,
   VButton,
   VSegmentedControl,
   type SegmentedControlOption,
 } from '@halo-dev/components';
+import { useClipboard } from '@vueuse/core';
 import { computed, resolveComponent, shallowRef, watch } from 'vue';
 import TablerBraces from '~icons/tabler/braces';
 import TablerCheck from '~icons/tabler/check';
+import TablerCopy from '~icons/tabler/copy';
+import TablerRotate from '~icons/tabler/rotate';
 import TreeEditor from './TreeEditor.vue';
 
 type EditorMode = 'visual' | 'json';
@@ -22,6 +26,8 @@ const ready = shallowRef(false);
 const schemaError = shallowRef('');
 const notice = shallowRef('');
 const errors = shallowRef<string[]>([]);
+const hasInlineDraft = shallowRef(false);
+
 const modeOptions = computed<SegmentedControlOption<EditorMode>[]>(() => [
   { value: 'visual', label: '可视化', disabled: !ready.value || !!schemaError.value },
   { value: 'json', label: 'JSON' },
@@ -39,18 +45,21 @@ const parsed = computed(() => {
   }
 });
 const dirty = computed(
-  () => !!parsed.value.error || !isJsonEqual(parsed.value.value, baseline.value)
+  () => hasInlineDraft.value || !!parsed.value.error || !isJsonEqual(parsed.value.value, baseline.value)
 );
 const statusLabel = computed(() => {
   if (!props.data) return '尚未创建';
-  return dirty.value ? '尚未保存' : '无未保存更改';
+  return dirty.value ? '有未保存更改' : '已同步';
 });
+
+const { copy, copied } = useClipboard({ copiedDuring: 1500 });
 
 watch(
   () => props.data,
   () => {
     baseline.value = initialValue.value;
     text.value = JSON.stringify(initialValue.value, null, 2);
+    hasInlineDraft.value = false;
     errors.value = [];
     notice.value = '';
     if (mode.value === 'visual') {
@@ -66,9 +75,36 @@ watch(text, () => {
   errors.value = [];
 });
 
+function handleTreeChange(value: unknown) {
+  hasInlineDraft.value = false;
+  text.value = JSON.stringify(value, null, 2);
+}
+
 function flush() {
-  if (mode.value === 'visual' && ready.value)
+  if (mode.value === 'visual' && ready.value) {
+    hasInlineDraft.value = false;
     text.value = JSON.stringify(schemaEditor.value?.getValue(), null, 2);
+  }
+}
+
+async function copyJson() {
+  flush();
+  await copy(text.value);
+  Toast.success('已复制 JSON');
+}
+
+function resetDraft() {
+  hasInlineDraft.value = false;
+  text.value = JSON.stringify(baseline.value, null, 2);
+  errors.value = [];
+  notice.value = '';
+  if (mode.value === 'visual') {
+    try {
+      schemaEditor.value?.prepare(baseline.value);
+    } catch {
+      mode.value = 'json';
+    }
+  }
 }
 
 function switchMode(next: string | number) {
@@ -123,7 +159,7 @@ function getData(): Unstructured | undefined {
   return value as unknown as Unstructured;
 }
 
-defineExpose({ getData, dirty, flush });
+defineExpose({ getData, dirty, flush, resetDraft });
 </script>
 
 <template>
@@ -136,14 +172,27 @@ defineExpose({ getData, dirty, flush });
         aria-label="编辑模式"
         @update:model-value="switchMode"
       />
-      <VButton
-        v-if="mode === 'json'"
-        size="sm"
-        :disabled="!!parsed.error"
-        @click="text = JSON.stringify(parsed.value, null, 2)"
-      >
-        <template #icon><TablerBraces /></template>格式化
-      </VButton>
+      <div class="studio-editor-toolbar-actions">
+        <VButton v-if="dirty && props.data" size="sm" variant="ghost" @click="resetDraft">
+          <template #icon><TablerRotate aria-hidden="true" /></template>还原
+        </VButton>
+        <VButton size="sm" variant="ghost" @click="copyJson">
+          <template #icon>
+            <TablerCheck v-if="copied" class=":uno: text-success-strong" aria-hidden="true" />
+            <TablerCopy v-else aria-hidden="true" />
+          </template>
+          {{ copied ? '已复制' : '复制' }}
+        </VButton>
+        <VButton
+          v-if="mode === 'json'"
+          size="sm"
+          variant="outline"
+          :disabled="!!parsed.error"
+          @click="text = JSON.stringify(parsed.value, null, 2)"
+        >
+          <template #icon><TablerBraces aria-hidden="true" /></template>格式化
+        </VButton>
+      </div>
     </div>
     <div v-if="notice || schemaError" class="studio-editor-message" role="status">
       {{ schemaError || notice }}
@@ -165,13 +214,17 @@ defineExpose({ getData, dirty, flush });
         :active="mode === 'visual'"
         @ready="ready = true"
         @error="schemaError = $event"
-        @change="text = JSON.stringify($event, null, 2)"
+        @change="handleTreeChange"
+        @inline-input="hasInlineDraft = true"
       />
     </div>
     <div class="studio-editor-status" :class="{ invalid: !!parsed.error }" role="status">
       <span class=":uno: flex gap-2 min-w-0 items-center">
         <TablerCheck v-if="!parsed.error" class=":uno: text-success-strong shrink-0" />
-        {{ parsed.error || (mode === 'json' ? 'JSON 语法有效' : '可视化编辑') }}
+        {{
+          parsed.error ||
+          (mode === 'json' ? 'JSON 语法有效' : '可视化编辑 · 双击编辑，右键添加或删除字段')
+        }}
       </span>
       <span class=":uno: shrink-0">{{ statusLabel }}</span>
     </div>
