@@ -4,16 +4,26 @@ import { buildBaseApiUrl } from '@/utils/api';
 import { axiosInstance } from '@halo-dev/api-client';
 import { Toast, VBadge, VButton, VLoading, VModal, VSpace } from '@halo-dev/components';
 import { useQueryClient } from '@tanstack/vue-query';
+import { useClipboard } from '@vueuse/core';
 import { isAxiosError } from 'axios';
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, shallowRef, watch } from 'vue';
 import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router';
+import TablerArrowLeft from '~icons/tabler/arrow-left';
+import TablerCheck from '~icons/tabler/check';
+import TablerCopy from '~icons/tabler/copy';
+import TablerMaximize from '~icons/tabler/maximize';
+import TablerMinimize from '~icons/tabler/minimize';
+import TablerX from '~icons/tabler/x';
 
 const DataEditor = defineAsyncComponent({
   loader: () => import('@/components/DataEditor.vue'),
   loadingComponent: VLoading,
 });
-const props = defineProps<{ data?: Unstructured; scheme: Scheme }>();
-const emit = defineEmits<{ close: []; saved: [data: Unstructured] }>();
+const props = withDefaults(
+  defineProps<{ data?: Unstructured; scheme: Scheme; expanded?: boolean }>(),
+  { data: undefined, expanded: false }
+);
+const emit = defineEmits<{ close: []; saved: [data: Unstructured]; 'toggle-expand': [] }>();
 const queryClient = useQueryClient();
 const source = shallowRef(props.data);
 watch(
@@ -26,8 +36,17 @@ const dataEditor = shallowRef<InstanceType<typeof DataEditor>>();
 const isSubmitting = shallowRef(false);
 const saveError = shallowRef('');
 const dirty = computed(() => dataEditor.value?.dirty ?? false);
+const canSave = computed(() => !isSubmitting.value && (!source.value || dirty.value));
 const leaveDialogVisible = shallowRef(false);
 let resolveLeave: ((leave: boolean) => void) | undefined;
+
+const { copy, copied } = useClipboard({ copiedDuring: 1500 });
+
+async function copyRecordName() {
+  if (!source.value?.metadata.name) return;
+  await copy(source.value.metadata.name);
+  Toast.success('已复制名称');
+}
 
 async function save(): Promise<boolean> {
   if (isSubmitting.value) return false;
@@ -110,10 +129,31 @@ defineExpose({ confirmLeave });
     @keydown.meta.s.capture.prevent="save"
   >
     <div class="studio-detail-header">
-      <div class=":uno: flex gap-3 min-w-0 items-center">
-        <h2 class=":uno: text-base text-foreground font-semibold min-w-0 break-words">
-          {{ source?.metadata.name || '新增数据' }}
+      <div class="studio-detail-title-group">
+        <VButton
+          class="studio-detail-back"
+          size="sm"
+          variant="ghost"
+          label="返回列表"
+          :disabled="isSubmitting"
+          @click="close"
+        >
+          <template #icon><TablerArrowLeft aria-hidden="true" /></template>
+        </VButton>
+        <h2 class="studio-detail-title" :title="source?.metadata.name || '新增数据'">
+          {{ source?.metadata.name || `新增 ${scheme.groupVersionKind.kind}` }}
         </h2>
+        <button
+          v-if="source?.metadata.name"
+          type="button"
+          class="studio-detail-copy-btn"
+          :aria-label="`复制 ${source.metadata.name}`"
+          title="复制名称"
+          @click="copyRecordName"
+        >
+          <TablerCheck v-if="copied" class="is-copied" aria-hidden="true" />
+          <TablerCopy v-else aria-hidden="true" />
+        </button>
         <VBadge
           v-if="dirty"
           class="studio-update-badge"
@@ -125,18 +165,40 @@ defineExpose({ confirmLeave });
           <template #content>未保存</template>
         </VBadge>
       </div>
-      <VSpace class=":uno: shrink-0">
-        <VButton size="sm" :disabled="isSubmitting" @click="close">返回列表</VButton>
+      <div class="studio-detail-actions">
+        <VButton
+          class="studio-detail-expand"
+          size="sm"
+          variant="ghost"
+          :label="expanded ? '退出全宽编辑' : '全宽编辑'"
+          @click="emit('toggle-expand')"
+        >
+          <template #icon>
+            <TablerMinimize v-if="expanded" aria-hidden="true" />
+            <TablerMaximize v-else aria-hidden="true" />
+          </template>
+        </VButton>
+        <VButton
+          class="studio-detail-close"
+          size="sm"
+          variant="ghost"
+          label="关闭编辑器"
+          :disabled="isSubmitting"
+          @click="close"
+        >
+          <template #icon><TablerX aria-hidden="true" /></template>
+        </VButton>
         <VButton
           size="sm"
           color="neutral"
           variant="solid"
+          title="Ctrl / ⌘ + S"
           :loading="isSubmitting"
-          :disabled="isSubmitting"
+          :disabled="!canSave"
           @click="save"
           >保存</VButton
         >
-      </VSpace>
+      </div>
     </div>
     <div v-if="saveError" class="studio-editor-errors" role="alert">{{ saveError }}</div>
     <DataEditor ref="dataEditor" :inert="isSubmitting" :scheme="scheme" :data="source" />

@@ -171,4 +171,18 @@ describe('ModelSelector', () => {
     expect(wrapper.find('.studio-model-summary').text()).toBe('共 0 个模型');
     expect(wrapper.find('.studio-model-state').text()).toBe('当前没有可用模型。');
   });
+
+  it('supports keyboard navigation and Enter selection while searching', async () => {
+    const wrapper = mountSelector({ selected: user });
+    await openSelector(wrapper);
+
+    const search = wrapper.find('input[role="searchbox"]');
+    await search.setValue('content.halo.run');
+    await search.trigger('keydown', { key: 'ArrowDown' });
+    await search.trigger('keydown', { key: 'Enter' });
+    await nextTick();
+
+    expect(wrapper.emitted('select')).toEqual([[post]]);
+    expect(wrapper.find('.studio-model-panel').exists()).toBe(false);
+  });
 });

@@ -112,4 +112,19 @@ describe('QueryPanel', () => {
 
     expect(wrapper.emitted('apply')?.[0]?.[0]).toMatchObject({ fieldSelectors: ['spec.slug=a'] });
   });
+
+  it('clears all draft inputs with the clear button', async () => {
+    const wrapper = mountPanel({
+      fieldSelectors: ['metadata.name=a'],
+      labelSelectors: ['app=halo'],
+      sorts: ['metadata.name,desc'],
+      createdRange: range,
+    });
+
+    const clearBtn = wrapper.findAll('button').find((button) => button.text() === '清空')!;
+    await clearBtn.trigger('click');
+    await applyButton(wrapper).trigger('click');
+
+    expect(wrapper.emitted('apply')?.[0]).toEqual([empty]);
+  });
 });

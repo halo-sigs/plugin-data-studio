@@ -2,9 +2,12 @@
 import type { Scheme } from '@/types';
 import { VLoading, VPopover } from '@halo-dev/components';
 import { computed, nextTick, ref, watch } from 'vue';
+import TablerCheck from '~icons/tabler/check';
 import TablerChevronDown from '~icons/tabler/chevron-down';
 import TablerChevronRight from '~icons/tabler/chevron-right';
+import TablerClock from '~icons/tabler/clock';
 import TablerSearch from '~icons/tabler/search';
+import TablerX from '~icons/tabler/x';
 
 interface SchemeGroup {
   name: string;
@@ -12,13 +15,55 @@ interface SchemeGroup {
   schemes: Scheme[];
 }
 
-const props = defineProps<{ schemes: Scheme[]; selected?: Scheme; loading: boolean }>();
+const RECENT_STORAGE_KEY = 'plugin-data-studio:recent-schemes';
+const MAX_RECENT = 5;
+
+const props = defineProps<{
+  schemes: Scheme[];
+  selected?: Scheme;
+  loading: boolean;
+  total?: number;
+}>();
 const emit = defineEmits<{ select: [scheme: Scheme] }>();
 
 const open = ref(false);
 const keyword = ref('');
 const expandedGroups = ref<Set<string>>(new Set());
 const searchInput = ref<HTMLInputElement>();
+const activeIndex = ref(-1);
+
+function loadRecentTypes(): string[] {
+  try {
+    const raw = localStorage.getItem(RECENT_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter((item): item is string => typeof item === 'string')
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveRecentType(type: string) {
+  const next = [type, ...recentTypes.value.filter((item) => item !== type)].slice(0, MAX_RECENT);
+  recentTypes.value = next;
+  try {
+    localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore storage quota or private-mode errors.
+  }
+}
+
+const recentTypes = ref<string[]>(loadRecentTypes());
+
+const recentSchemes = computed(() => {
+  if (!recentTypes.value.length) return [];
+  const byType = new Map(props.schemes.map((scheme) => [scheme.type, scheme]));
+  return recentTypes.value
+    .map((type) => byType.get(type))
+    .filter((scheme): scheme is Scheme => !!scheme);
+});
 
 const groups = computed<SchemeGroup[]>(() => {
   const map = new Map<string, Scheme[]>();
@@ -60,6 +105,16 @@ const filteredGroups = computed<SchemeGroup[]>(() => {
     .filter((group) => group.schemes.length > 0);
 });
 
+const visibleOptions = computed<Scheme[]>(() => {
+  const list: Scheme[] = [];
+  for (const group of filteredGroups.value) {
+    if (isGroupExpanded(group.name)) {
+      list.push(...group.schemes);
+    }
+  }
+  return list;
+});
+
 const selectedGroupName = computed(() =>
   props.selected ? props.selected.groupVersionKind.group || '' : undefined
 );
@@ -95,8 +150,32 @@ function focusSearch(event: Event) {
 }
 
 function selectScheme(scheme: Scheme) {
+  saveRecentType(scheme.type);
   emit('select', scheme);
   open.value = false;
+}
+
+function handleSearchKeydown(event: KeyboardEvent) {
+  const options = visibleOptions.value;
+  if (!options.length) return;
+  if (event.key === 'ArrowDown') {
+    event.preventDefault();
+    activeIndex.value = activeIndex.value < options.length - 1 ? activeIndex.value + 1 : 0;
+  } else if (event.key === 'ArrowUp') {
+    event.preventDefault();
+    activeIndex.value = activeIndex.value > 0 ? activeIndex.value - 1 : options.length - 1;
+  } else if (event.key === 'Enter') {
+    const target = options[activeIndex.value >= 0 ? activeIndex.value : 0];
+    if (target) {
+      event.preventDefault();
+      selectScheme(target);
+    }
+  }
+}
+
+function isHighlighted(scheme: Scheme) {
+  const highlighted = visibleOptions.value[activeIndex.value];
+  return highlighted?.type === scheme.type;
 }
 
 watch(
@@ -109,14 +188,17 @@ watch(
 watch(open, (isOpen) => {
   if (!isOpen) return;
   keyword.value = '';
+  activeIndex.value = -1;
   expandSelected();
 });
 watch(keyword, (value) => {
   if (!value.trim()) {
+    activeIndex.value = -1;
     expandSelected();
     return;
   }
   expandedGroups.value = new Set(filteredGroups.value.map((group) => group.name));
+  activeIndex.value = 0;
 });
 </script>
 
@@ -135,8 +217,13 @@ watch(keyword, (value) => {
       :aria-label="selected ? `切换模型，当前 ${selected.groupVersionKind.kind}` : '选择模型'"
     >
       <span class="studio-model-trigger-text">
-        <span class="studio-model-trigger-kind">
-          {{ selected?.groupVersionKind.kind || (loading ? '正在加载模型' : '选择模型') }}
+        <span class="studio-model-trigger-primary">
+          <span class="studio-model-trigger-kind">
+            {{ selected?.groupVersionKind.kind || (loading ? '正在加载模型' : '选择模型') }}
+          </span>
+          <span v-if="selected && total !== undefined" class="studio-model-trigger-count">
+            {{ total }}
+          </span>
         </span>
         <span class="studio-model-trigger-meta">
           {{
@@ -161,13 +248,26 @@ watch(keyword, (value) => {
               v-model="keyword"
               type="text"
               role="searchbox"
-              placeholder="搜索模型、group 或 version"
+              placeholder="搜索模型、group 或 version…"
               aria-label="搜索模型"
               autocomplete="off"
               spellcheck="false"
+              @keydown="handleSearchKeydown"
             />
+            <button
+              v-if="keyword"
+              type="button"
+              class="studio-inline-clear"
+              aria-label="清空搜索"
+              @click="keyword = ''"
+            >
+              <TablerX aria-hidden="true" />
+            </button>
           </div>
-          <p class="studio-model-summary" aria-live="polite">{{ summaryText }}</p>
+          <div class="studio-model-summary-row">
+            <p class="studio-model-summary" aria-live="polite">{{ summaryText }}</p>
+            <span class="studio-model-kbd-hint">↑↓ 选择 · ↵ 切换</span>
+          </div>
         </div>
 
         <div class="studio-model-list">
@@ -178,6 +278,26 @@ watch(keyword, (value) => {
             {{ keyword.trim() ? '没有匹配的模型。' : '当前没有可用模型。' }}
           </div>
           <template v-else>
+            <div v-if="!normalizedKeyword && recentSchemes.length" class="studio-model-recent">
+              <div class="studio-model-recent-title">
+                <TablerClock aria-hidden="true" />
+                <span>最近使用</span>
+              </div>
+              <div class="studio-model-recent-chips">
+                <button
+                  v-for="scheme in recentSchemes"
+                  :key="`recent:${scheme.type}`"
+                  type="button"
+                  class="studio-model-recent-chip"
+                  :class="{ selected: scheme.type === selected?.type }"
+                  :title="`${scheme.groupVersionKind.group || '核心模型'} / ${scheme.groupVersionKind.version}`"
+                  @click="selectScheme(scheme)"
+                >
+                  {{ scheme.groupVersionKind.kind }}
+                </button>
+              </div>
+            </div>
+
             <section v-for="group in filteredGroups" :key="group.name" class="studio-model-group">
               <button
                 type="button"
@@ -200,11 +320,21 @@ watch(keyword, (value) => {
                   :key="scheme.type"
                   type="button"
                   class="studio-model-option"
-                  :class="{ selected: scheme.type === selected?.type }"
+                  :class="{
+                    selected: scheme.type === selected?.type,
+                    highlighted: isHighlighted(scheme),
+                  }"
                   :aria-current="scheme.type === selected?.type ? 'true' : undefined"
                   @click="selectScheme(scheme)"
                 >
-                  <span class="studio-model-option-kind">{{ scheme.groupVersionKind.kind }}</span>
+                  <span class="studio-model-option-main">
+                    <span class="studio-model-option-kind">{{ scheme.groupVersionKind.kind }}</span>
+                    <TablerCheck
+                      v-if="scheme.type === selected?.type"
+                      class="studio-model-option-check"
+                      aria-hidden="true"
+                    />
+                  </span>
                   <span class="studio-model-option-version">
                     {{ scheme.groupVersionKind.version }}
                   </span>

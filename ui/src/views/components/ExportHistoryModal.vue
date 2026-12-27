@@ -86,7 +86,7 @@ function remove(job: ExportJob) {
 
 <template>
   <VModal
-    title="导出记录"
+    :title="`导出记录 · ${scheme.groupVersionKind.kind}`"
     :width="640"
     mount-to-body
     :body-class="['studio-export-history-body', 'data-studio-scope']"
@@ -134,7 +134,6 @@ function remove(job: ExportJob) {
           v-model:size="size"
           :total="data?.total || 0"
           :size-options="[20, 50, 100]"
-          size-label="条/页"
         />
       </div>
     </div>

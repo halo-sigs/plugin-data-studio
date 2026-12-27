@@ -5,6 +5,9 @@ import { axiosInstance } from '@halo-dev/api-client';
 import { Toast, VButton, VModal, VSpace } from '@halo-dev/components';
 import { useQueryClient } from '@tanstack/vue-query';
 import { ref } from 'vue';
+import TablerFileCode from '~icons/tabler/file-code';
+import TablerUpload from '~icons/tabler/upload';
+import TablerX from '~icons/tabler/x';
 
 const props = withDefaults(
   defineProps<{
@@ -19,17 +22,51 @@ const emit = defineEmits<{
 
 const queryClient = useQueryClient();
 const modal = ref<InstanceType<typeof VModal> | null>(null);
+const fileInput = ref<HTMLInputElement | null>(null);
 const isSubmitting = ref(false);
+const isDragging = ref(false);
 const selectedFiles = ref<File[]>([]);
 const importResults = ref<Array<{ name: string; status: 'success' | 'error'; message?: string }>>(
   []
 );
 
-const handleFileSelect = (event: Event) => {
-  const files = (event.target as HTMLInputElement).files;
-  if (files) {
-    selectedFiles.value = Array.from(files);
+function addFiles(files: FileList | File[] | null) {
+  if (!files?.length) return;
+  const incoming = Array.from(files).filter(
+    (file) => file.name.toLowerCase().endsWith('.json') || file.type === 'application/json'
+  );
+  if (!incoming.length) {
+    Toast.warning('请选择 JSON 文件');
+    return;
   }
+  const existing = new Set(selectedFiles.value.map((file) => `${file.name}:${file.size}`));
+  for (const file of incoming) {
+    const key = `${file.name}:${file.size}`;
+    if (!existing.has(key)) {
+      selectedFiles.value.push(file);
+      existing.add(key);
+    }
+  }
+}
+
+const handleFileSelect = (event: Event) => {
+  const input = event.target as HTMLInputElement;
+  addFiles(input.files);
+  input.value = '';
+};
+
+const handleDrop = (event: DragEvent) => {
+  isDragging.value = false;
+  addFiles(event.dataTransfer?.files || null);
+};
+
+const removeFile = (index: number) => {
+  selectedFiles.value.splice(index, 1);
+};
+
+const formatSize = (bytes: number) => {
+  if (bytes < 1024) return `${bytes} B`;
+  return `${(bytes / 1024).toFixed(1)} KB`;
 };
 
 const handleBatchImport = async () => {
@@ -54,12 +91,12 @@ const handleBatchImport = async () => {
           try {
             await axiosInstance.post(buildBaseApiUrl(props.scheme), item);
             importResults.value.push({
-              name: item.metadata?.name || file.name,
+              name: item?.metadata?.name || file.name,
               status: 'success',
             });
           } catch (error) {
             importResults.value.push({
-              name: item.metadata?.name || file.name,
+              name: item?.metadata?.name || file.name,
               status: 'error',
               message: apiErrorMessage(error, '导入失败'),
             });
@@ -69,7 +106,7 @@ const handleBatchImport = async () => {
         importResults.value.push({
           name: file.name,
           status: 'error',
-          message: '文件格式错误',
+          message: 'JSON 文件格式错误',
         });
       }
     }
@@ -77,9 +114,12 @@ const handleBatchImport = async () => {
     const successCount = importResults.value.filter((r) => r.status === 'success').length;
     const errorCount = importResults.value.filter((r) => r.status === 'error').length;
 
+    if (successCount > 0) {
+      void queryClient.invalidateQueries({ queryKey: ['plugin-data-studio:data'] });
+    }
+
     if (errorCount === 0) {
       Toast.success(`成功导入 ${successCount} 条数据`);
-      queryClient.invalidateQueries({ queryKey: ['plugin-data-studio:data'] });
       modal.value?.close();
     } else {
       Toast.warning(`导入完成：${successCount} 条成功，${errorCount} 条失败`);
@@ -93,23 +133,67 @@ const handleBatchImport = async () => {
 <template>
   <VModal
     ref="modal"
-    title="批量导入数据"
+    :title="`批量导入 ${scheme.groupVersionKind.kind}`"
+    :width="560"
     mount-to-body
     :body-class="['data-studio-scope']"
     @close="emit('close')"
   >
     <div class="studio-modal-body">
       <div class="studio-file-section">
-        <div class="studio-file-field">
-          <input type="file" multiple accept=".json" @change="handleFileSelect" />
+        <div
+          class="studio-dropzone"
+          :class="{ 'is-dragging': isDragging }"
+          role="button"
+          tabindex="0"
+          aria-label="选择或拖拽 JSON 文件"
+          @click="fileInput?.click()"
+          @keydown.enter.prevent="fileInput?.click()"
+          @keydown.space.prevent="fileInput?.click()"
+          @dragover.prevent="isDragging = true"
+          @dragleave.prevent="isDragging = false"
+          @drop.prevent="handleDrop"
+        >
+          <input
+            ref="fileInput"
+            type="file"
+            multiple
+            accept=".json,application/json"
+            class="studio-sr-only"
+            @change="handleFileSelect"
+          />
+          <TablerUpload class="studio-dropzone-icon" aria-hidden="true" />
+          <p class="studio-dropzone-title">点击选择或将 JSON 文件拖拽到此处</p>
+          <p class="studio-file-hint">
+            支持多文件，或单个包含数组对象的 JSON 文件，将导入到
+            <code>{{ scheme.groupVersionKind.kind }}</code>
+          </p>
         </div>
-        <p class="studio-file-hint">
-          支持选择多个 JSON 文件，或包含多条数据的单个 JSON 文件
-        </p>
+
+        <ul v-if="selectedFiles.length" class="studio-file-list">
+          <li
+            v-for="(file, index) in selectedFiles"
+            :key="`${file.name}:${file.size}`"
+            class="studio-file-item"
+          >
+            <TablerFileCode class="studio-file-item-icon" aria-hidden="true" />
+            <span class="studio-file-item-name" :title="file.name">{{ file.name }}</span>
+            <span class="studio-file-item-size">{{ formatSize(file.size) }}</span>
+            <button
+              type="button"
+              class="studio-export-remove"
+              :aria-label="`移除 ${file.name}`"
+              :disabled="isSubmitting"
+              @click="removeFile(index)"
+            >
+              <TablerX aria-hidden="true" />
+            </button>
+          </li>
+        </ul>
       </div>
 
       <div v-if="importResults.length > 0" class="studio-result-section">
-        <h3 class="studio-result-title">导入结果：</h3>
+        <h3 class="studio-result-title">导入结果（共 {{ importResults.length }} 条）</h3>
         <div class="studio-result-list">
           <div
             v-for="(result, index) in importResults"
@@ -130,6 +214,7 @@ const handleBatchImport = async () => {
     <template #footer>
       <div class="studio-modal-footer">
         <VSpace wrap>
+          <VButton :disabled="isSubmitting" @click="modal?.close()">关闭</VButton>
           <VButton
             color="neutral"
             variant="solid"
@@ -139,7 +224,6 @@ const handleBatchImport = async () => {
           >
             开始导入
           </VButton>
-          <VButton @click="modal?.close()">关闭</VButton>
         </VSpace>
       </div>
     </template>

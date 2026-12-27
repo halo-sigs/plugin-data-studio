@@ -19,7 +19,12 @@ import {
 import { onBeforeUnmount, onMounted, shallowRef } from 'vue';
 
 const props = defineProps<{ scheme: Scheme; active: boolean; initialValue: unknown }>();
-const emit = defineEmits<{ change: [value: unknown]; ready: []; error: [message: string] }>();
+const emit = defineEmits<{
+  change: [value: unknown];
+  'inline-input': [];
+  ready: [];
+  error: [message: string];
+}>();
 const container = shallowRef<HTMLElement>();
 let editor: ReturnType<typeof createJSONEditor> | undefined;
 let validate: Validator | undefined;
@@ -78,6 +83,18 @@ function renderMenu(items: MenuItem[]) {
     .map((item) =>
       item.type === 'button' ? { ...item, title: menuLabels[item.className || ''] } : item
     );
+}
+function handleContainerInput(event: Event) {
+  if (!props.active) return;
+  const target = event.target;
+  if (
+    target instanceof HTMLElement &&
+    (target.isContentEditable ||
+      target.getAttribute('contenteditable') === 'true' ||
+      !!target.closest('[contenteditable="true"]'))
+  ) {
+    emit('inline-input');
+  }
 }
 onMounted(() => {
   if (!container.value) return;
@@ -149,7 +166,6 @@ defineExpose({
 
 <template>
   <div class="studio-tree">
-    <p class="studio-tree-help">双击字段或值进行编辑 · 右键添加、删除或修改类型</p>
-    <div ref="container" class="studio-tree-content"></div>
+    <div ref="container" class="studio-tree-content" @input="handleContainerInput"></div>
   </div>
 </template>

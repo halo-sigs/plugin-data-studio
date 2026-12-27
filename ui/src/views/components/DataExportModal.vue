@@ -391,6 +391,12 @@ async function create() {
       <div v-if="format === 'CSV'" class="studio-export-row">
         <span class="studio-export-label">字段</span>
         <div class="studio-export-columns">
+          <div v-if="columns.length" class="studio-export-column-head" aria-hidden="true">
+            <span></span>
+            <span>字段路径</span>
+            <span>CSV 表头</span>
+            <span></span>
+          </div>
           <ol v-if="columns.length" class="studio-export-column-list">
             <li
               v-for="(column, index) in columns"
@@ -490,7 +496,9 @@ async function create() {
 
     <template #footer>
       <div class="studio-modal-footer studio-modal-footer--split">
+        <VButton variant="ghost" @click="emit('history')">导出记录</VButton>
         <VSpace wrap>
+          <VButton @click="emit('close')">取消</VButton>
           <VButton
             color="neutral"
             variant="solid"
@@ -499,9 +507,7 @@ async function create() {
             @click="create"
             >{{ submitText }}</VButton
           >
-          <VButton @click="emit('close')">取消</VButton>
         </VSpace>
-        <VButton variant="ghost" @click="emit('history')">导出记录</VButton>
       </div>
     </template>
   </VModal>
